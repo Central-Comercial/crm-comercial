@@ -1332,6 +1332,10 @@ function ensureCrmView(){
 }
 function renderAnalisis(){
   const host=document.getElementById('view-kpi'); if(!host) return;
+  /* Acceso restringido: solo Sebastian (scavalier) y Christopher (clopez) */
+  if(!['scavalier','clopez'].includes((curUser.username||'').toLowerCase())){
+    host.innerHTML='<div style="padding:48px;text-align:center;color:#999;">Sin acceso.</div>'; return;
+  }
   if(!document.getElementById('anl-style')){
     const st=document.createElement('style'); st.id='anl-style';
     st.textContent=`
@@ -1368,28 +1372,49 @@ function renderAnalisis(){
 #view-kpi .anl .ana{background:#fff;border:1px solid #e2e7f0;border-radius:14px;padding:16px}
 #view-kpi .anl .ana h4{margin:0 0 5px;font-size:14px;color:#1e2761}
 #view-kpi .anl .ana p{margin:0 0 12px;font-size:13px}
-#view-kpi .anl .rf{background:#1e2761;color:#fff;border:none;border-radius:8px;padding:5px 11px;font-size:12px;cursor:pointer}`;
+#view-kpi .anl .rf{background:#1e2761;color:#fff;border:none;border-radius:8px;padding:5px 11px;font-size:12px;cursor:pointer}
+#view-kpi .anl .fun{background:#fff;border:1px solid #e2e7f0;border-radius:14px;padding:16px 18px}
+#view-kpi .anl .fr{display:grid;grid-template-columns:62px 1fr 70px 130px;align-items:center;gap:12px;margin:7px 0}
+#view-kpi .anl .fr .fl2{font-size:14px;font-weight:800;color:#1e2761;text-align:right}
+#view-kpi .anl .fr .fbar{background:#eef2fd;border-radius:7px;height:26px;overflow:hidden}
+#view-kpi .anl .fr .fbar i{display:block;height:100%;border-radius:7px;transition:width .3s}
+#view-kpi .anl .fr .fn{font-size:19px;font-weight:800;text-align:right}
+#view-kpi .anl .fr .fv{font-size:13px;color:#64708a;text-align:right;font-weight:600}
+#view-kpi .anl .ftot{display:flex;justify-content:flex-end;gap:26px;border-top:1px dashed #d8dEEb;margin-top:10px;padding-top:9px;font-size:13px;color:#1e2761}
+#view-kpi .anl .ftot b{font-size:15px}`;
     document.head.appendChild(st);
   }
   const CICLO=[15,20,25,34], HNAME={A:'Carlos',B:'Ana',C:'Rosa'};
   const umap={}; (SB_USUARIOS||[]).forEach(u=>{umap[u.username]={eq:(u.equipo||'').toString().trim().toUpperCase(),nombre:u.nombre};});
   const bucket=v=>{v=+v||0;return v<50000?0:v<100000?1:v<200000?2:3;};
   const today=(()=>{try{return new Date().toLocaleDateString('en-CA',{timeZone:'America/Lima'});}catch(e){return new Date().toISOString().slice(0,10);}})();
+  const STAGES=[['prospecto','10%'],['oportunidad','25%'],['negociacion','50%'],['precierre','75%'],['cerrado','100%']];
+  const FCOL={prospecto:'#9aa7d8',oportunidad:'#6f82c8',negociacion:'#4a5fb0',precierre:'#2f4596',cerrado:'#1d9e75'};
+  const FUN={}; STAGES.forEach(([k])=>FUN[k]={n:0,val:0});
   const hagg={};
   (LEADS||[]).forEach(l=>{
+    /* SOLO leads de CAPTURA (línea central: propio o central) */
+    if((l.linea||'central')!=='central') return;
+    /* SOLO de 10% en adelante — se excluyen los 0% (exploración) */
+    const est=(l.estado_raw||'').toLowerCase().trim();
+    if(est==='exploracion'||est==='') return;
     const u=umap[l.hunter]; if(!u||!['A','B','C'].includes(u.eq))return;
+    /* Embudo global por etapa */
+    if(FUN[est]){FUN[est].n++; FUN[est].val+=(+l.value||0);}
     const k=u.nombre;
     if(!hagg[k])hagg[k]={h:u.nombre,eq:u.eq,leads:0,activa:0,cerr:0,caid:0,trab:0,sin:0,atr:0,com:0};
     const o=hagg[k]; o.leads++;
-    const est=(l.estado_raw||'').toLowerCase().trim();
     if(est==='cerrado'||l.categoria==='cerrado'){o.cerr++;return;}
     if(l.categoria==='caido'){o.caid++;return;}
     o.activa++;
-    if(est!=='exploracion')o.trab++; else o.sin++;
+    o.trab++; /* sin 0%: toda activa aquí ya está trabajada */
     if((l.note||'').trim()!=='')o.com++;
     const cstr=l.fecha_ingreso_raw||(l.created_raw||'').slice(0,10);
     if(cstr){const d=Math.floor((new Date(today)-new Date(cstr))/86400000); if(d>CICLO[bucket(l.value)])o.atr++;}
   });
+  const funTotN=STAGES.reduce((s,[k])=>s+FUN[k].n,0);
+  const funTotV=STAGES.reduce((s,[k])=>s+FUN[k].val,0);
+  const funMax=Math.max(1,...STAGES.map(([k])=>FUN[k].n));
   const hunters=Object.values(hagg);
   const z=()=>({leads:0,activa:0,cerr:0,caid:0,trab:0,sin:0,atr:0,com:0,n:0});
   const heads={A:z(),B:z(),C:z()};
@@ -1400,7 +1425,13 @@ function renderAnalisis(){
   const topAtr=hunters.filter(x=>x.atr>0).sort((a,b)=>b.atr-a.atr).slice(0,6);
   let h='<div class="anl">';
   h+=`<div class="ab ${G.atr===0?'ok':''}"><div class="big">${G.atr===0?'✓ 0':'⚠ '+G.atr}</div><div class="lb">cuentas ATRASADAS (activas que pasaron su plazo) <span class="dlt" id="d-atr" style="margin:0"></span></div>${G.atr>0?`<div class="who">Más atrasados: ${topAtr.map(x=>x.h+' ('+x.atr+')').join(' · ')}</div>`:'<div class="who">Ninguna cuenta activa pasó su plazo.</div>'}</div>`;
-  h+=`<div class="sec">Resumen general — todo el CRM <button class="rf" onclick="renderAnalisis()">↻ Actualizar</button> <span id="cmp" style="font-weight:500;color:#8a93a6;text-transform:none;letter-spacing:0"></span></div><div class="kpis">`;
+  h+=`<div class="sec">Embudo de captura <span style="font-weight:500;color:#8a93a6;text-transform:none;letter-spacing:0">· solo lead central (propio + central), de 10% en adelante</span></div>`;
+  h+='<div class="fun">';
+  STAGES.forEach(([k,lbl])=>{const f=FUN[k];const w=Math.round(f.n/funMax*100);
+    h+=`<div class="fr"><div class="fl2">${lbl}</div><div class="fbar"><i style="width:${f.n?Math.max(w,5):0}%;background:${FCOL[k]}"></i></div><div class="fn">${f.n}</div><div class="fv">S/ ${f.val.toLocaleString('es-PE')}</div></div>`;});
+  h+=`<div class="ftot"><span>Total cuentas: <b>${funTotN}</b></span><span>Cartera: <b>S/ ${funTotV.toLocaleString('es-PE')}</b></span></div>`;
+  h+='</div>';
+  h+=`<div class="sec">Resumen general — captura (10% en adelante) <button class="rf" onclick="renderAnalisis()">↻ Actualizar</button> <span id="cmp" style="font-weight:500;color:#8a93a6;text-transform:none;letter-spacing:0"></span></div><div class="kpis">`;
   h+=`<div class="kpi"><div class="n">${G.leads}</div><div class="l">Cuentas totales</div><div class="dlt" id="d-leads"></div></div>`;
   h+=`<div class="kpi"><div class="n">${G.activa}</div><div class="l">Activas</div><div class="dlt" id="d-act"></div></div>`;
   h+=`<div class="kpi"><div class="n" style="color:#1d9e75">${G.cerr}</div><div class="l">Cerradas</div><div class="dlt" id="d-cer"></div></div>`;
@@ -1408,7 +1439,7 @@ function renderAnalisis(){
   h+='<div class="sec">Estado de cuentas activas</div><div class="dias">';
   h+=`<div class="dc"><div class="n" style="color:#1d9e75">${G.activa-G.atr}</div><div class="l">En tiempo</div></div>`;
   h+=`<div class="dc"><div class="n" style="color:#d8534f">${G.atr}</div><div class="l">Atrasadas</div></div>`;
-  h+=`<div class="dc"><div class="n" style="color:#1e2761">${G.sin}</div><div class="l">Sin trabajar (0%)</div></div>`;
+  h+=`<div class="dc"><div class="n" style="color:#1e2761;font-size:19px">S/ ${funTotV.toLocaleString('es-PE')}</div><div class="l">Cartera (10%→100%)</div></div>`;
   h+=`<div class="dc"><div class="n" style="color:#e0a21a">${pc(G.com,G.activa)}%</div><div class="l">Con comentario</div></div></div>`;
   h+='<div class="sec">Cómo va cada Head</div><div class="heads">';
   ['A','B','C'].forEach(e=>{const v=heads[e];const p=pc(v.trab,v.activa);
@@ -1443,8 +1474,8 @@ function renderAnalisis(){
 }
 
 function switchView(v){
-  /* Análisis solo para roles con permiso; un hunter no puede abrirlo ni por consola */
-  if(v==='kpi' && curUser.role==='hunter'){ return; }
+  /* Análisis SOLO para Sebastian (scavalier) y Christopher (clopez) — nadie más, ni por consola */
+  if(v==='kpi' && !['scavalier','clopez'].includes((curUser.username||'').toLowerCase())){ return; }
   ['crm','kpi','hunters','sala'].forEach(n=>{
     const el=document.getElementById('nav-'+n);
     if(el) el.classList.toggle('active',n===v);
@@ -1797,9 +1828,11 @@ function initApp(){
   if(nsc) nsc.style.display = isDAH ? 'flex' : 'none';
   if(nsp) nsp.style.display = isDAH ? 'flex' : 'none';
 
-  /* Análisis (KPI) - oculto para hunters; solo director, analista, head (y viewer) */
+  /* Análisis (KPI) - SOLO Sebastian (scavalier) y Christopher (clopez) */
+  const ANL_USERS = ['scavalier','clopez'];
+  const puedeAnalisis = ANL_USERS.includes((curUser.username||'').toLowerCase());
   const nkpi = el('nav-kpi');
-  if(nkpi) nkpi.style.display = isDAH ? 'flex' : 'none';
+  if(nkpi) nkpi.style.display = puedeAnalisis ? 'flex' : 'none';
 
   const tabs=getTabs();
   buildTabNav(tabs);
