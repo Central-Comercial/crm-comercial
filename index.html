@@ -1383,7 +1383,18 @@ function renderAnalisis(){
 #view-kpi .anl .fr .fn{font-size:19px;font-weight:800;text-align:right}
 #view-kpi .anl .fr .fv{font-size:13px;color:#64708a;text-align:right;font-weight:600}
 #view-kpi .anl .ftot{display:flex;justify-content:flex-end;gap:26px;border-top:1px dashed #d8dEEb;margin-top:10px;padding-top:9px;font-size:13px;color:#1e2761}
-#view-kpi .anl .ftot b{font-size:15px}`;
+#view-kpi .anl .ftot b{font-size:15px}
+#view-kpi .anl .vfun{max-width:560px;margin:6px auto 0}
+#view-kpi .anl .vseg{position:relative;height:56px;display:flex;align-items:center;justify-content:center;color:#fff;cursor:pointer;margin-bottom:6px;transition:transform .15s,filter .15s}
+#view-kpi .anl .vseg:hover{transform:scale(1.025);filter:brightness(1.08)}
+#view-kpi .anl .vseg.sel{outline:none;filter:brightness(1.12) drop-shadow(0 3px 8px rgba(0,0,0,.25))}
+#view-kpi .anl .vseg .vcen{text-align:center;pointer-events:none;padding:0 30px}
+#view-kpi .anl .vseg .vlb{font-size:12px;font-weight:700;opacity:.96;letter-spacing:.3px}
+#view-kpi .anl .vseg .vct{font-size:21px;font-weight:800;line-height:1.1}
+#view-kpi .anl .vseg .vct span{font-size:11px;font-weight:600;opacity:.9}
+#view-kpi .anl .vseg .vdl{display:inline-block;margin-top:3px;font-size:11px;font-weight:800;padding:1px 8px;border-radius:10px;background:rgba(255,255,255,.25)}
+#view-kpi .anl .vseg .vdl:empty{display:none}
+#view-kpi .anl .vdet{max-width:560px;margin:9px auto 0;background:#fff;border:1px solid #e2e7f0;border-radius:10px;padding:10px 14px;font-size:13px;color:#1c2538;text-align:center}`;
     document.head.appendChild(st);
   }
   const CICLO=[15,20,25,34], HNAME={A:'Carlos',B:'Ana',C:'Rosa'};
@@ -1419,6 +1430,13 @@ function renderAnalisis(){
   const funTotN=STAGES.reduce((s,[k])=>s+FUN[k].n,0);
   const funTotV=STAGES.reduce((s,[k])=>s+FUN[k].val,0);
   const funMax=Math.max(1,...STAGES.map(([k])=>FUN[k].n));
+  const SNAME={prospecto:'Prospecto',oportunidad:'Oportunidad',negociacion:'Negociación',precierre:'Pre cierre',cerrado:'Cerrado'};
+  window._FUN={};
+  STAGES.forEach(([k,lbl])=>{const f=FUN[k];window._FUN[k]={n:f.n,val:f.val,lbl:lbl,name:SNAME[k],pct:funTotN?Math.round(f.n/funTotN*100):0,delta:null};});
+  window.selFun=function(k){const d=window._FUN&&window._FUN[k];const el=document.getElementById('vfun-det');if(!d||!el)return;
+    document.querySelectorAll('#vfun .vseg').forEach(s=>s.classList.toggle('sel',s.getAttribute('data-k')===k));
+    const mv=d.delta==null?'':` · movimiento vs ayer: <b style="color:${d.delta>0?'#1d9e75':d.delta<0?'#d8534f':'#8a93a6'}">${d.delta>0?'▲ +'+d.delta:d.delta<0?'▼ '+d.delta:'= 0'}</b>`;
+    el.innerHTML=`<b>${d.lbl} · ${d.name}</b> — <b>${d.n}</b> cuentas (${d.pct}% del total) · cartera <b>S/ ${d.val.toLocaleString('es-PE')}</b>${mv}`;};
   const hunters=Object.values(hagg);
   const z=()=>({leads:0,activa:0,cerr:0,caid:0,trab:0,sin:0,atr:0,com:0,n:0});
   const heads={A:z(),B:z(),C:z()};
@@ -1430,10 +1448,15 @@ function renderAnalisis(){
   let h='<div class="anl">';
   h+=`<div class="ab ${G.atr===0?'ok':''}"><div class="big">${G.atr===0?'✓ 0':'⚠ '+G.atr}</div><div class="lb">cuentas ATRASADAS (activas que pasaron su plazo) <span class="dlt" id="d-atr" style="margin:0"></span></div>${G.atr>0?`<div class="who">Más atrasados: ${topAtr.map(x=>x.h+' ('+x.atr+')').join(' · ')}</div>`:'<div class="who">Ninguna cuenta activa pasó su plazo.</div>'}</div>`;
   h+=`<div class="sec">Embudo de captura <span style="font-weight:500;color:#8a93a6;text-transform:none;letter-spacing:0">· solo lead central (propio + central), de 10% en adelante</span></div>`;
-  h+='<div class="fun">';
-  STAGES.forEach(([k,lbl])=>{const f=FUN[k];const w=Math.round(f.n/funMax*100);
-    h+=`<div class="fr"><div class="fl2">${lbl}</div><div class="fbar"><i style="width:${f.n?Math.max(w,5):0}%;background:${FCOL[k]}"></i></div><div class="fn">${f.n}</div><div class="fv">S/ ${f.val.toLocaleString('es-PE')}</div></div>`;});
+  h+='<div class="fun"><div class="vfun" id="vfun">';
+  const TAPER=[100,86,72,56,40,24];
+  STAGES.forEach(([k,lbl],i)=>{const f=FUN[k];
+    const it=((100-TAPER[i])/2).toFixed(1), ib=((100-TAPER[i+1])/2).toFixed(1);
+    const clip=`polygon(${it}% 0,${100-it}% 0,${100-ib}% 100%,${ib}% 100%)`;
+    h+=`<div class="vseg" data-k="${k}" onclick="selFun('${k}')" onmouseover="selFun('${k}')" title="${lbl} · ${SNAME[k]}" style="background:${FCOL[k]};-webkit-clip-path:${clip};clip-path:${clip}"><div class="vcen"><div class="vlb">${i+1}. ${lbl} · ${SNAME[k]}</div><div class="vct">${f.n} <span>cuentas</span></div><div class="vdl" id="fd-${k}"></div></div></div>`;});
+  h+='</div>';
   h+=`<div class="ftot"><span>Total cuentas: <b>${funTotN}</b></span><span>Cartera: <b>S/ ${funTotV.toLocaleString('es-PE')}</b></span></div>`;
+  h+=`<div class="vdet" id="vfun-det">Pasa el cursor o toca una etapa para ver su detalle. El movimiento (▲/▼ a la derecha) compara con el día anterior.</div>`;
   h+='</div>';
   h+='<div class="sec">Cuentas por tamaño</div><div style="overflow-x:auto"><table><thead><tr><th>Tamaño</th><th>Cuentas</th><th>% del funnel</th><th>Cartera (S/)</th></tr></thead><tbody>';
   SZ.forEach(s=>{h+=`<tr><td>${s.lb}</td><td>${s.n}</td><td>${funTotN?Math.round(s.n/funTotN*100):0}%</td><td>S/ ${s.val.toLocaleString('es-PE')}</td></tr>`;});
@@ -1448,12 +1471,17 @@ function renderAnalisis(){
   host.innerHTML=h;
   (async()=>{
     try{
-      const summary={general:G,heads};
+      const funNow={}; STAGES.forEach(([k])=>funNow[k]=FUN[k].n);
+      const summary={general:G,heads,funnel:funNow};
       const pr=await fetch(`${window.SB_URL}/rest/v1/funnel_snapshots?fecha=lt.${today}&order=fecha.desc&limit=1`,{headers:{apikey:window.SB_KEY,'Authorization':'Bearer '+window.SB_KEY}});
       if(pr.ok){const pd=await pr.json();
         if(pd.length){const P=pd[0].data;
           const dd=(id,now,was,inv)=>{const el=document.getElementById(id); if(!el||was==null)return; const d=now-was; if(d===0){el.textContent='= 0';el.className='dlt fl';return;} const good=inv?d<0:d>0; el.textContent=(d>0?'▲ +':'▼ ')+d; el.className='dlt '+(good?'up':'dn');};
           dd('d-leads',G.leads,P.general.leads); dd('d-act',G.activa,P.general.activa); dd('d-cer',G.cerr,P.general.cerr); dd('d-atr',G.atr,P.general.atr,true);
+          /* Movimiento del embudo por etapa vs el día anterior */
+          if(P.funnel){STAGES.forEach(([k])=>{const was=P.funnel[k]; if(was==null)return; const dv=FUN[k].n-was;
+            if(window._FUN[k])window._FUN[k].delta=dv;
+            const be=document.getElementById('fd-'+k); if(be){be.textContent=dv>0?'▲ +'+dv:dv<0?'▼ '+dv:'= 0';}});}
           const c=document.getElementById('cmp'); if(c)c.textContent='· comparativo vs '+pd[0].fecha;
         } else { const c=document.getElementById('cmp'); if(c)c.textContent='· primer día (el comparativo aparece mañana)'; }
       }
