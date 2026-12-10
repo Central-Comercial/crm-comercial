@@ -1405,6 +1405,7 @@ function renderAnalisis(){
   const FCOL={prospecto:'#9aa7d8',oportunidad:'#6f82c8',negociacion:'#4a5fb0',precierre:'#2f4596',cerrado:'#1d9e75'};
   const FUN={}; STAGES.forEach(([k])=>FUN[k]={n:0,val:0});
   const SZ=[{lb:'[25K – 50K)',n:0,val:0},{lb:'[50K – 100K)',n:0,val:0},{lb:'[100K – 200K)',n:0,val:0},{lb:'≥ 200K',n:0,val:0}];
+  const MX=[{},{},{},{}];
   const hagg={};
   (LEADS||[]).forEach(l=>{
     /* SOLO leads de CAPTURA (línea central: propio o central) */
@@ -1415,7 +1416,7 @@ function renderAnalisis(){
     const u=umap[l.hunter]; if(!u||!['A','B','C'].includes(u.eq))return;
     /* Embudo global por etapa */
     if(FUN[est]){FUN[est].n++; FUN[est].val+=(+l.value||0);}
-    {const b=bucket(l.value); SZ[b].n++; SZ[b].val+=(+l.value||0);}
+    {const b=bucket(l.value); SZ[b].n++; SZ[b].val+=(+l.value||0); MX[b][est]=(MX[b][est]||0)+1;}
     const k=u.nombre;
     if(!hagg[k])hagg[k]={h:u.nombre,eq:u.eq,leads:0,activa:0,cerr:0,caid:0,trab:0,sin:0,atr:0,com:0};
     const o=hagg[k]; o.leads++;
@@ -1457,9 +1458,14 @@ function renderAnalisis(){
   h+=`<div class="ftot"><span>Total cuentas: <b>${funTotN}</b></span><span>Cartera: <b>S/ ${funTotV.toLocaleString('es-PE')}</b></span></div>`;
   h+=`<div class="vdet" id="vfun-det">Pasa el cursor o toca una etapa para ver su detalle. El movimiento (▲/▼ a la derecha) compara con el día anterior.</div>`;
   h+='</div>';
-  h+='<div class="sec">Cuentas por tamaño</div><div style="overflow-x:auto"><table><thead><tr><th>Tamaño</th><th>Cuentas</th><th>% del funnel</th><th>Cartera (S/)</th></tr></thead><tbody>';
-  SZ.forEach(s=>{h+=`<tr><td>${s.lb}</td><td>${s.n}</td><td>${funTotN?Math.round(s.n/funTotN*100):0}%</td><td>S/ ${s.val.toLocaleString('es-PE')}</td></tr>`;});
-  h+=`<tr class="tot"><td>TOTAL</td><td>${funTotN}</td><td>100%</td><td>S/ ${funTotV.toLocaleString('es-PE')}</td></tr>`;
+  const COLLBL={prospecto:'Prospección 10%',oportunidad:'MDP 25%',negociacion:'Negociación 50%',precierre:'Pre cierre 75%',cerrado:'Cerrado 100%'};
+  h+='<div class="sec">Cuentas por base y etapa</div><div style="overflow-x:auto"><table><thead><tr><th>Tamaño</th>';
+  STAGES.forEach(([k])=>{h+=`<th>${COLLBL[k]}</th>`;});
+  h+='<th>Total</th></tr></thead><tbody>';
+  SZ.forEach((s,b)=>{h+=`<tr><td>${s.lb}</td>`; STAGES.forEach(([k])=>{h+=`<td>${MX[b][k]||0}</td>`;}); h+=`<td><b>${s.n}</b></td></tr>`;});
+  h+='<tr class="tot"><td>TOTAL</td>';
+  STAGES.forEach(([k])=>{h+=`<td>${FUN[k].n}</td>`;});
+  h+=`<td>${funTotN}</td></tr>`;
   h+='</tbody></table></div>';
   h+=`<div class="sec">Resumen general — captura (10% en adelante) <button class="rf" onclick="renderAnalisis()">↻ Actualizar</button> <span id="cmp" style="font-weight:500;color:#8a93a6;text-transform:none;letter-spacing:0"></span></div><div class="kpis">`;
   h+=`<div class="kpi"><div class="n">${G.leads}</div><div class="l">Cuentas totales</div><div class="dlt" id="d-leads"></div></div>`;
@@ -1474,12 +1480,13 @@ function renderAnalisis(){
   h+=`<b>${FUN.cerrado.n}</b> cerradas (<b>${conv}%</b> de conversión) y <b>${actPipe}</b> activas en el pipeline. `;
   h+=`La etapa con más cuentas es <b>${topStage.lbl} · ${topStage.name}</b> (${topStage.n}).`;
   h+='</p></div>';
+  h+='<div class="sec">Historial del embudo — cómo se mueve día a día</div><div id="fun-hist" class="ana">Cargando historial…</div>';
   h+='</div>';
   host.innerHTML=h;
   (async()=>{
     try{
       const funNow={}; STAGES.forEach(([k])=>funNow[k]=FUN[k].n);
-      const summary={general:G,heads,funnel:funNow};
+      const summary={general:G,heads,funnel:funNow,cartera:funTotV};
       const pr=await fetch(`${window.SB_URL}/rest/v1/funnel_snapshots?fecha=lt.${today}&order=fecha.desc&limit=1`,{headers:{apikey:window.SB_KEY,'Authorization':'Bearer '+window.SB_KEY}});
       if(pr.ok){const pd=await pr.json();
         if(pd.length){const P=pd[0].data;
@@ -1493,7 +1500,34 @@ function renderAnalisis(){
         } else { const c=document.getElementById('cmp'); if(c)c.textContent='· primer día (el comparativo aparece mañana)'; }
       }
       await fetch(`${window.SB_URL}/rest/v1/funnel_snapshots?on_conflict=fecha`,{method:'POST',headers:{apikey:window.SB_KEY,'Authorization':'Bearer '+window.SB_KEY,'Content-Type':'application/json','Prefer':'resolution=merge-duplicates'},body:JSON.stringify([{fecha:today,data:summary}])});
-    }catch(e){/* tabla snapshots no creada: se omite comparativo */}
+      /* ── Historial completo del embudo ── */
+      const hd=document.getElementById('fun-hist');
+      if(hd){
+        const hr=await fetch(`${window.SB_URL}/rest/v1/funnel_snapshots?order=fecha.asc&select=fecha,data`,{headers:{apikey:window.SB_KEY,'Authorization':'Bearer '+window.SB_KEY}});
+        if(hr.ok){
+          const all=await hr.json();
+          if(!all.length){ hd.innerHTML='Aún no hay historial guardado. Desde mañana verás cómo se mueve el embudo día a día.'; }
+          else{
+            const nf=n=>Number(n||0).toLocaleString('es-PE');
+            let th='<div style="overflow-x:auto"><table><thead><tr><th>Fecha</th><th>Cuentas</th><th>Variación</th><th>Cerradas</th><th>Cartera (S/)</th></tr></thead><tbody>';
+            let prev=null;
+            all.forEach(r=>{const g=(r.data&&r.data.general)||{};const n=g.leads||0;const cer=g.cerr||0;const car=(r.data&&r.data.cartera)||0;
+              let v='—';
+              if(prev!=null){const d=n-prev; v=d>0?`<span style="color:#1d9e75;font-weight:800">▲ +${d}</span>`:d<0?`<span style="color:#d8534f;font-weight:800">▼ ${d}</span>`:'<span style="color:#8a93a6">= 0</span>';}
+              th+=`<tr><td>${r.fecha}</td><td>${n}</td><td>${v}</td><td>${cer}</td><td>S/ ${nf(car)}</td></tr>`;
+              prev=n;});
+            th+='</tbody></table></div>';
+            const g0=(all[0].data&&all[0].data.general)||{}, gL=(all[all.length-1].data&&all[all.length-1].data.general)||{};
+            const dTot=(gL.leads||0)-(g0.leads||0), cerGrow=Math.max(0,(gL.cerr||0)-(g0.cerr||0));
+            const tend=dTot>0?`creció <b style="color:#1d9e75">▲ +${dTot}</b>`:dTot<0?`bajó <b style="color:#d8534f">▼ ${dTot}</b>`:'se mantuvo igual';
+            th+=`<p style="margin:10px 0 0">En <b>${all.length}</b> día(s) registrados, el embudo pasó de <b>${g0.leads||0}</b> a <b>${gL.leads||0}</b> cuentas (${tend}). En ese periodo se cerraron <b>${cerGrow}</b> cuentas.</p>`;
+            hd.innerHTML=th;
+          }
+        } else { hd.innerHTML='No se pudo cargar el historial.'; }
+      }
+    }catch(e){/* tabla snapshots no creada: se omite comparativo/historial */
+      const hd=document.getElementById('fun-hist'); if(hd)hd.innerHTML='El historial requiere la tabla de snapshots (funnel_snapshots) en Supabase.';
+    }
   })();
 }
 
