@@ -1372,11 +1372,11 @@ function renderAnalisis(){
     document.head.appendChild(st);
   }
   const CICLO=[15,20,25,34], HNAME={A:'Carlos',B:'Ana',C:'Rosa'};
-  const umap={}; (window.SB_USUARIOS||[]).forEach(u=>{umap[u.username]={eq:u.equipo,nombre:u.nombre};});
+  const umap={}; (SB_USUARIOS||[]).forEach(u=>{umap[u.username]={eq:(u.equipo||'').toString().trim().toUpperCase(),nombre:u.nombre};});
   const bucket=v=>{v=+v||0;return v<50000?0:v<100000?1:v<200000?2:3;};
   const today=(()=>{try{return new Date().toLocaleDateString('en-CA',{timeZone:'America/Lima'});}catch(e){return new Date().toISOString().slice(0,10);}})();
   const hagg={};
-  (window.LEADS||[]).forEach(l=>{
+  (LEADS||[]).forEach(l=>{
     const u=umap[l.hunter]; if(!u||!['A','B','C'].includes(u.eq))return;
     const k=u.nombre;
     if(!hagg[k])hagg[k]={h:u.nombre,eq:u.eq,leads:0,activa:0,cerr:0,caid:0,trab:0,sin:0,atr:0,com:0};
