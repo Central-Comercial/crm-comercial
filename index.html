@@ -1391,6 +1391,7 @@ function renderAnalisis(){
   const STAGES=[['prospecto','10%'],['oportunidad','25%'],['negociacion','50%'],['precierre','75%'],['cerrado','100%']];
   const FCOL={prospecto:'#9aa7d8',oportunidad:'#6f82c8',negociacion:'#4a5fb0',precierre:'#2f4596',cerrado:'#1d9e75'};
   const FUN={}; STAGES.forEach(([k])=>FUN[k]={n:0,val:0});
+  const SZ=[{lb:'[25K – 50K)',n:0,val:0},{lb:'[50K – 100K)',n:0,val:0},{lb:'[100K – 200K)',n:0,val:0},{lb:'≥ 200K',n:0,val:0}];
   const hagg={};
   (LEADS||[]).forEach(l=>{
     /* SOLO leads de CAPTURA (línea central: propio o central) */
@@ -1401,6 +1402,7 @@ function renderAnalisis(){
     const u=umap[l.hunter]; if(!u||!['A','B','C'].includes(u.eq))return;
     /* Embudo global por etapa */
     if(FUN[est]){FUN[est].n++; FUN[est].val+=(+l.value||0);}
+    {const b=bucket(l.value); SZ[b].n++; SZ[b].val+=(+l.value||0);}
     const k=u.nombre;
     if(!hagg[k])hagg[k]={h:u.nombre,eq:u.eq,leads:0,activa:0,cerr:0,caid:0,trab:0,sin:0,atr:0,com:0};
     const o=hagg[k]; o.leads++;
@@ -1431,6 +1433,10 @@ function renderAnalisis(){
     h+=`<div class="fr"><div class="fl2">${lbl}</div><div class="fbar"><i style="width:${f.n?Math.max(w,5):0}%;background:${FCOL[k]}"></i></div><div class="fn">${f.n}</div><div class="fv">S/ ${f.val.toLocaleString('es-PE')}</div></div>`;});
   h+=`<div class="ftot"><span>Total cuentas: <b>${funTotN}</b></span><span>Cartera: <b>S/ ${funTotV.toLocaleString('es-PE')}</b></span></div>`;
   h+='</div>';
+  h+='<div class="sec">Cuentas por tamaño</div><div style="overflow-x:auto"><table><thead><tr><th>Tamaño</th><th>Cuentas</th><th>% del funnel</th><th>Cartera (S/)</th></tr></thead><tbody>';
+  SZ.forEach(s=>{h+=`<tr><td>${s.lb}</td><td>${s.n}</td><td>${funTotN?Math.round(s.n/funTotN*100):0}%</td><td>S/ ${s.val.toLocaleString('es-PE')}</td></tr>`;});
+  h+=`<tr class="hd"><td>TOTAL</td><td>${funTotN}</td><td>100%</td><td>S/ ${funTotV.toLocaleString('es-PE')}</td></tr>`;
+  h+='</tbody></table></div>';
   h+=`<div class="sec">Resumen general — captura (10% en adelante) <button class="rf" onclick="renderAnalisis()">↻ Actualizar</button> <span id="cmp" style="font-weight:500;color:#8a93a6;text-transform:none;letter-spacing:0"></span></div><div class="kpis">`;
   h+=`<div class="kpi"><div class="n">${G.leads}</div><div class="l">Cuentas totales</div><div class="dlt" id="d-leads"></div></div>`;
   h+=`<div class="kpi"><div class="n">${G.activa}</div><div class="l">Activas</div><div class="dlt" id="d-act"></div></div>`;
