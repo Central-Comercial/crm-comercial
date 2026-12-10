@@ -1367,6 +1367,8 @@ function renderAnalisis(){
 #view-kpi .anl th{background:#1e2761;color:#fff;font-size:11px;text-transform:uppercase}
 #view-kpi .anl th:first-child,#view-kpi .anl td:first-child{text-align:left}
 #view-kpi .anl tr.hd td{background:#eef2fd;font-weight:800;color:#1e2761;text-align:left}
+#view-kpi .anl tr.tot td{background:#eef2fd;font-weight:800;color:#1e2761}
+#view-kpi .anl tr.tot td:first-child{text-align:left}
 #view-kpi .anl tr.al td{background:#fff6f6}
 #view-kpi .anl .cr{background:#fde3e3;color:#d8534f;font-weight:700}
 #view-kpi .anl .ana{background:#fff;border:1px solid #e2e7f0;border-radius:14px;padding:16px}
@@ -1435,7 +1437,7 @@ function renderAnalisis(){
   h+='</div>';
   h+='<div class="sec">Cuentas por tamaño</div><div style="overflow-x:auto"><table><thead><tr><th>Tamaño</th><th>Cuentas</th><th>% del funnel</th><th>Cartera (S/)</th></tr></thead><tbody>';
   SZ.forEach(s=>{h+=`<tr><td>${s.lb}</td><td>${s.n}</td><td>${funTotN?Math.round(s.n/funTotN*100):0}%</td><td>S/ ${s.val.toLocaleString('es-PE')}</td></tr>`;});
-  h+=`<tr class="hd"><td>TOTAL</td><td>${funTotN}</td><td>100%</td><td>S/ ${funTotV.toLocaleString('es-PE')}</td></tr>`;
+  h+=`<tr class="tot"><td>TOTAL</td><td>${funTotN}</td><td>100%</td><td>S/ ${funTotV.toLocaleString('es-PE')}</td></tr>`;
   h+='</tbody></table></div>';
   h+=`<div class="sec">Resumen general — captura (10% en adelante) <button class="rf" onclick="renderAnalisis()">↻ Actualizar</button> <span id="cmp" style="font-weight:500;color:#8a93a6;text-transform:none;letter-spacing:0"></span></div><div class="kpis">`;
   h+=`<div class="kpi"><div class="n">${G.leads}</div><div class="l">Cuentas totales</div><div class="dlt" id="d-leads"></div></div>`;
