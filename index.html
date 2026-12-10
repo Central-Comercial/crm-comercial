@@ -1446,7 +1446,6 @@ function renderAnalisis(){
   const avc=p=>p>=70?'#1d9e75':p>=45?'#e0a21a':'#d8534f';
   const topAtr=hunters.filter(x=>x.atr>0).sort((a,b)=>b.atr-a.atr).slice(0,6);
   let h='<div class="anl">';
-  h+=`<div class="ab ${G.atr===0?'ok':''}"><div class="big">${G.atr===0?'✓ 0':'⚠ '+G.atr}</div><div class="lb">cuentas ATRASADAS (activas que pasaron su plazo) <span class="dlt" id="d-atr" style="margin:0"></span></div>${G.atr>0?`<div class="who">Más atrasados: ${topAtr.map(x=>x.h+' ('+x.atr+')').join(' · ')}</div>`:'<div class="who">Ninguna cuenta activa pasó su plazo.</div>'}</div>`;
   h+=`<div class="sec">Embudo de captura <span style="font-weight:500;color:#8a93a6;text-transform:none;letter-spacing:0">· solo lead central (propio + central), de 10% en adelante</span></div>`;
   h+='<div class="fun"><div class="vfun" id="vfun">';
   const TAPER=[100,86,72,56,40,24];
@@ -1467,6 +1466,14 @@ function renderAnalisis(){
   h+=`<div class="kpi"><div class="n">${G.activa}</div><div class="l">Activas</div><div class="dlt" id="d-act"></div></div>`;
   h+=`<div class="kpi"><div class="n" style="color:#1d9e75">${G.cerr}</div><div class="l">Cerradas</div><div class="dlt" id="d-cer"></div></div>`;
   h+=`<div class="kpi"><div class="n" style="color:#d8534f">${G.atr}</div><div class="l">Atrasadas</div></div></div>`;
+  const topStage=STAGES.map(([k,lbl])=>({lbl,name:SNAME[k],n:FUN[k].n})).sort((a,b)=>b.n-a.n)[0]||{lbl:'—',name:'',n:0};
+  const conv=funTotN?Math.round(FUN.cerrado.n/funTotN*100):0;
+  const actPipe=funTotN-FUN.cerrado.n;
+  h+='<div class="sec">Resumen</div><div class="ana"><p style="margin:0">';
+  h+=`En captura (10% en adelante) hay <b>${funTotN}</b> cuentas por <b>S/ ${funTotV.toLocaleString('es-PE')}</b> de cartera. `;
+  h+=`<b>${FUN.cerrado.n}</b> cerradas (<b>${conv}%</b> de conversión) y <b>${actPipe}</b> activas en el pipeline. `;
+  h+=`La etapa con más cuentas es <b>${topStage.lbl} · ${topStage.name}</b> (${topStage.n}).`;
+  h+='</p></div>';
   h+='</div>';
   host.innerHTML=h;
   (async()=>{
