@@ -974,7 +974,8 @@ let kpiCharts={};
 
 function destroyKpi(id){if(kpiCharts[id]){kpiCharts[id].destroy();delete kpiCharts[id];}}
 
-function renderKPI(){
+function renderKPI(){ return renderAnalisis(); }
+function renderKPI_OLD(){
   /* ── Apply filters ── */
   const fHunter = document.getElementById('kpi-hunter')?.value || '';
   const fTeam   = document.getElementById('kpi-team')?.value || '';
@@ -1325,6 +1326,118 @@ function ensureCrmView(){
   crmEls.forEach(el=>{if(el)el.style.display='';});
   ['crm','kpi','hunters','sala'].forEach(n=>{const el=document.getElementById('nav-'+n); if(el) el.classList.toggle('active',n==='crm');});
 }
+function renderAnalisis(){
+  const host=document.getElementById('view-kpi'); if(!host) return;
+  if(!document.getElementById('anl-style')){
+    const st=document.createElement('style'); st.id='anl-style';
+    st.textContent=`
+#view-kpi .anl{padding:18px 20px 60px;background:#f5f6fa;color:#1c2538;font-family:inherit}
+#view-kpi .anl .sec{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:#64708a;font-weight:700;margin:20px 0 10px}
+#view-kpi .anl .ab{background:linear-gradient(90deg,#fff1f1,#fff);border:1px solid #f3c9c9;border-left:5px solid #d8534f;border-radius:12px;padding:14px 16px}
+#view-kpi .anl .ab.ok{background:#f3fbf7;border-color:#bfe6d4;border-left-color:#1d9e75}
+#view-kpi .anl .ab .big{font-size:28px;font-weight:800;color:#d8534f;line-height:1}
+#view-kpi .anl .ab.ok .big{color:#1d9e75}
+#view-kpi .anl .ab .lb{font-size:13px;font-weight:600}
+#view-kpi .anl .ab .who{font-size:12.5px;color:#64708a;margin-top:6px}
+#view-kpi .anl .kpis,#view-kpi .anl .dias{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+#view-kpi .anl .heads{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+#view-kpi .anl .kpi,#view-kpi .anl .dc{background:#fff;border:1px solid #e2e7f0;border-radius:12px;padding:13px}
+#view-kpi .anl .dc{text-align:center}
+#view-kpi .anl .kpi .n,#view-kpi .anl .dc .n{font-size:23px;font-weight:800}
+#view-kpi .anl .kpi .l,#view-kpi .anl .dc .l{font-size:12px;color:#64708a;margin-top:2px}
+#view-kpi .anl .dlt{font-size:12px;font-weight:700;margin-top:3px}
+#view-kpi .anl .up{color:#1d9e75}#view-kpi .anl .dn{color:#d8534f}#view-kpi .anl .fl{color:#8a93a6}
+#view-kpi .anl .hc{background:#fff;border:1px solid #e2e7f0;border-radius:14px;padding:16px}
+#view-kpi .anl .hc h3{margin:0;font-size:16px}
+#view-kpi .anl .hc .eq{font-size:12px;color:#64708a}
+#view-kpi .anl .hc .big{font-size:30px;font-weight:800;margin:6px 0 0}
+#view-kpi .anl .track{background:#eef2fd;border-radius:6px;height:9px;margin:8px 0 4px;overflow:hidden}
+#view-kpi .anl .track i{display:block;height:100%}
+#view-kpi .anl .hs{display:flex;gap:12px;font-size:12px;color:#64708a;margin-top:6px;flex-wrap:wrap}
+#view-kpi .anl table{width:100%;border-collapse:collapse;font-size:13px;background:#fff;border:1px solid #e2e7f0;border-radius:10px;overflow:hidden}
+#view-kpi .anl th,#view-kpi .anl td{padding:7px 9px;text-align:center;border-bottom:1px solid #eef1f6}
+#view-kpi .anl th{background:#1e2761;color:#fff;font-size:11px;text-transform:uppercase}
+#view-kpi .anl th:first-child,#view-kpi .anl td:first-child{text-align:left}
+#view-kpi .anl tr.hd td{background:#eef2fd;font-weight:800;color:#1e2761;text-align:left}
+#view-kpi .anl tr.al td{background:#fff6f6}
+#view-kpi .anl .cr{background:#fde3e3;color:#d8534f;font-weight:700}
+#view-kpi .anl .ana{background:#fff;border:1px solid #e2e7f0;border-radius:14px;padding:16px}
+#view-kpi .anl .ana h4{margin:0 0 5px;font-size:14px;color:#1e2761}
+#view-kpi .anl .ana p{margin:0 0 12px;font-size:13px}
+#view-kpi .anl .rf{background:#1e2761;color:#fff;border:none;border-radius:8px;padding:5px 11px;font-size:12px;cursor:pointer}`;
+    document.head.appendChild(st);
+  }
+  const CICLO=[15,20,25,34], HNAME={A:'Carlos',B:'Ana',C:'Rosa'};
+  const umap={}; (window.SB_USUARIOS||[]).forEach(u=>{umap[u.username]={eq:u.equipo,nombre:u.nombre};});
+  const bucket=v=>{v=+v||0;return v<50000?0:v<100000?1:v<200000?2:3;};
+  const today=(()=>{try{return new Date().toLocaleDateString('en-CA',{timeZone:'America/Lima'});}catch(e){return new Date().toISOString().slice(0,10);}})();
+  const hagg={};
+  (window.LEADS||[]).forEach(l=>{
+    const u=umap[l.hunter]; if(!u||!['A','B','C'].includes(u.eq))return;
+    const k=u.nombre;
+    if(!hagg[k])hagg[k]={h:u.nombre,eq:u.eq,leads:0,activa:0,cerr:0,caid:0,trab:0,sin:0,atr:0,com:0};
+    const o=hagg[k]; o.leads++;
+    const est=(l.estado_raw||'').toLowerCase().trim();
+    if(est==='cerrado'||l.categoria==='cerrado'){o.cerr++;return;}
+    if(l.categoria==='caido'){o.caid++;return;}
+    o.activa++;
+    if(est!=='exploracion')o.trab++; else o.sin++;
+    if((l.note||'').trim()!=='')o.com++;
+    const cstr=l.fecha_ingreso_raw||(l.created_raw||'').slice(0,10);
+    if(cstr){const d=Math.floor((new Date(today)-new Date(cstr))/86400000); if(d>CICLO[bucket(l.value)])o.atr++;}
+  });
+  const hunters=Object.values(hagg);
+  const z=()=>({leads:0,activa:0,cerr:0,caid:0,trab:0,sin:0,atr:0,com:0,n:0});
+  const heads={A:z(),B:z(),C:z()};
+  hunters.forEach(x=>{const v=heads[x.eq];['leads','activa','cerr','caid','trab','sin','atr','com'].forEach(kk=>v[kk]+=x[kk]);v.n++;});
+  const G=z();['A','B','C'].forEach(e=>['leads','activa','cerr','caid','trab','sin','atr','com'].forEach(kk=>G[kk]+=heads[e][kk]));
+  const pc=(t,l)=>l?Math.round(t/l*100):0;
+  const avc=p=>p>=70?'#1d9e75':p>=45?'#e0a21a':'#d8534f';
+  const topAtr=hunters.filter(x=>x.atr>0).sort((a,b)=>b.atr-a.atr).slice(0,6);
+  let h='<div class="anl">';
+  h+=`<div class="ab ${G.atr===0?'ok':''}"><div class="big">${G.atr===0?'✓ 0':'⚠ '+G.atr}</div><div class="lb">cuentas ATRASADAS (activas que pasaron su plazo) <span class="dlt" id="d-atr" style="margin:0"></span></div>${G.atr>0?`<div class="who">Más atrasados: ${topAtr.map(x=>x.h+' ('+x.atr+')').join(' · ')}</div>`:'<div class="who">Ninguna cuenta activa pasó su plazo.</div>'}</div>`;
+  h+=`<div class="sec">Resumen general — todo el CRM <button class="rf" onclick="renderAnalisis()">↻ Actualizar</button> <span id="cmp" style="font-weight:500;color:#8a93a6;text-transform:none;letter-spacing:0"></span></div><div class="kpis">`;
+  h+=`<div class="kpi"><div class="n">${G.leads}</div><div class="l">Cuentas totales</div><div class="dlt" id="d-leads"></div></div>`;
+  h+=`<div class="kpi"><div class="n">${G.activa}</div><div class="l">Activas</div><div class="dlt" id="d-act"></div></div>`;
+  h+=`<div class="kpi"><div class="n" style="color:#1d9e75">${G.cerr}</div><div class="l">Cerradas</div><div class="dlt" id="d-cer"></div></div>`;
+  h+=`<div class="kpi"><div class="n" style="color:#d8534f">${G.atr}</div><div class="l">Atrasadas</div></div></div>`;
+  h+='<div class="sec">Estado de cuentas activas</div><div class="dias">';
+  h+=`<div class="dc"><div class="n" style="color:#1d9e75">${G.activa-G.atr}</div><div class="l">En tiempo</div></div>`;
+  h+=`<div class="dc"><div class="n" style="color:#d8534f">${G.atr}</div><div class="l">Atrasadas</div></div>`;
+  h+=`<div class="dc"><div class="n" style="color:#1e2761">${G.sin}</div><div class="l">Sin trabajar (0%)</div></div>`;
+  h+=`<div class="dc"><div class="n" style="color:#e0a21a">${pc(G.com,G.activa)}%</div><div class="l">Con comentario</div></div></div>`;
+  h+='<div class="sec">Cómo va cada Head</div><div class="heads">';
+  ['A','B','C'].forEach(e=>{const v=heads[e];const p=pc(v.trab,v.activa);
+    h+=`<div class="hc"><h3>Equipo ${HNAME[e]}</h3><div class="eq">equipo ${e} · ${v.n} hunters · ${v.leads} cuentas</div><div class="big" style="color:${avc(p)}">${p}%</div><div class="eq">avance de activas (${v.trab}/${v.activa})</div><div class="track"><i style="width:${p}%;background:${avc(p)}"></i></div><div class="hs"><span style="color:#d8534f"><b>${v.atr}</b> atrasadas</span><span><b>${v.cerr}</b> cerradas</span><span><b>${pc(v.com,v.activa)}%</b> coment.</span></div></div>`;});
+  h+='</div><div class="sec">Detalle por hunter</div><div style="overflow-x:auto"><table><thead><tr><th>Hunter</th><th>Cuentas</th><th>Activas</th><th>Cerradas</th><th>Atrasadas ⚠</th><th>Sin trabajar</th><th>% Avance</th></tr></thead><tbody>';
+  ['A','B','C'].forEach(e=>{const v=heads[e];
+    h+=`<tr class="hd"><td>Equipo ${HNAME[e]} (${e})</td><td>${v.leads}</td><td>${v.activa}</td><td>${v.cerr}</td><td>${v.atr}</td><td>${v.sin}</td><td>${pc(v.trab,v.activa)}%</td></tr>`;
+    hunters.filter(x=>x.eq===e).sort((a,b)=>b.atr-a.atr||a.h.localeCompare(b.h)).forEach(x=>{const p=pc(x.trab,x.activa);
+      h+=`<tr class="${x.atr>0?'al':''}"><td>${x.h}</td><td>${x.leads}</td><td>${x.activa}</td><td>${x.cerr}</td><td class="${x.atr>0?'cr':''}">${x.atr}</td><td class="${x.sin>0?'cr':''}">${x.sin}</td><td><b>${p}%</b></td></tr>`;});
+  });
+  h+='</tbody></table></div><div class="sec">Análisis</div><div class="ana">';
+  const tg=p=>p>=70?'bien':p>=45?'regular':'atrasado';
+  h+=`<h4>General</h4><p><b>${G.leads}</b> cuentas: <b>${G.activa}</b> activas, <b>${G.cerr}</b> cerradas, <b>${G.caid}</b> caídas. De las activas, <b style="color:#d8534f">${G.atr} atrasadas</b> y <b>${G.sin}</b> sin tocar.</p>`;
+  ['A','B','C'].forEach(e=>{const v=heads[e];const p=pc(v.trab,v.activa);const hs=hunters.filter(x=>x.eq===e).map(x=>({...x,p:pc(x.trab,x.activa)}));const w=hs.slice().sort((a,b)=>b.atr-a.atr)[0]||{h:'—',atr:0};
+    h+=`<h4>Equipo ${HNAME[e]} — ${tg(p)}</h4><p>Avance <b>${p}%</b> · <b style="color:#d8534f">${v.atr} atrasadas</b>. ${v.atr>0?('Mayor alerta: <b>'+w.h+'</b> ('+w.atr+').'):'Sin atrasadas.'}</p>`;});
+  h+='</div></div>';
+  host.innerHTML=h;
+  (async()=>{
+    try{
+      const summary={general:G,heads};
+      const pr=await fetch(`${window.SB_URL}/rest/v1/funnel_snapshots?fecha=lt.${today}&order=fecha.desc&limit=1`,{headers:{apikey:window.SB_KEY,'Authorization':'Bearer '+window.SB_KEY}});
+      if(pr.ok){const pd=await pr.json();
+        if(pd.length){const P=pd[0].data;
+          const dd=(id,now,was,inv)=>{const el=document.getElementById(id); if(!el||was==null)return; const d=now-was; if(d===0){el.textContent='= 0';el.className='dlt fl';return;} const good=inv?d<0:d>0; el.textContent=(d>0?'▲ +':'▼ ')+d; el.className='dlt '+(good?'up':'dn');};
+          dd('d-leads',G.leads,P.general.leads); dd('d-act',G.activa,P.general.activa); dd('d-cer',G.cerr,P.general.cerr); dd('d-atr',G.atr,P.general.atr,true);
+          const c=document.getElementById('cmp'); if(c)c.textContent='· comparativo vs '+pd[0].fecha;
+        } else { const c=document.getElementById('cmp'); if(c)c.textContent='· primer día (el comparativo aparece mañana)'; }
+      }
+      await fetch(`${window.SB_URL}/rest/v1/funnel_snapshots?on_conflict=fecha`,{method:'POST',headers:{apikey:window.SB_KEY,'Authorization':'Bearer '+window.SB_KEY,'Content-Type':'application/json','Prefer':'resolution=merge-duplicates'},body:JSON.stringify([{fecha:today,data:summary}])});
+    }catch(e){/* tabla snapshots no creada: se omite comparativo */}
+  })();
+}
+
 function switchView(v){
   /* Análisis solo para roles con permiso; un hunter no puede abrirlo ni por consola */
   if(v==='kpi' && curUser.role==='hunter'){ return; }
@@ -4107,7 +4220,7 @@ async function fetchLeads(){
     etapa_implementacion:l.etapa_implementacion||'',
     direccion:l.direccion||'', distrito:l.distrito||'',
     debito:(l.debito!=null?l.debito:null), credito:(l.credito!=null?l.credito:null),
-    created:fmtDatePE(l.created_at),
+    created:fmtDatePE(l.created_at), created_raw:l.created_at||'', estado_raw:l.estado||'',
     fecha_ingreso:fmtDatePE(l.fecha_ingreso),
     fecha_ingreso_raw:l.fecha_ingreso||'',
     fecha_modif:fmtDatePE(l.fecha_modif),
