@@ -1442,26 +1442,7 @@ function renderAnalisis(){
   h+=`<div class="kpi"><div class="n">${G.activa}</div><div class="l">Activas</div><div class="dlt" id="d-act"></div></div>`;
   h+=`<div class="kpi"><div class="n" style="color:#1d9e75">${G.cerr}</div><div class="l">Cerradas</div><div class="dlt" id="d-cer"></div></div>`;
   h+=`<div class="kpi"><div class="n" style="color:#d8534f">${G.atr}</div><div class="l">Atrasadas</div></div></div>`;
-  h+='<div class="sec">Estado de cuentas activas</div><div class="dias">';
-  h+=`<div class="dc"><div class="n" style="color:#1d9e75">${G.activa-G.atr}</div><div class="l">En tiempo</div></div>`;
-  h+=`<div class="dc"><div class="n" style="color:#d8534f">${G.atr}</div><div class="l">Atrasadas</div></div>`;
-  h+=`<div class="dc"><div class="n" style="color:#1e2761;font-size:19px">S/ ${funTotV.toLocaleString('es-PE')}</div><div class="l">Cartera (10%→100%)</div></div>`;
-  h+=`<div class="dc"><div class="n" style="color:#e0a21a">${pc(G.com,G.activa)}%</div><div class="l">Con comentario</div></div></div>`;
-  h+='<div class="sec">Cómo va cada Head</div><div class="heads">';
-  ['A','B','C'].forEach(e=>{const v=heads[e];const p=pc(v.trab,v.activa);
-    h+=`<div class="hc"><h3>Equipo ${HNAME[e]}</h3><div class="eq">equipo ${e} · ${v.n} hunters · ${v.leads} cuentas</div><div class="big" style="color:${avc(p)}">${p}%</div><div class="eq">avance de activas (${v.trab}/${v.activa})</div><div class="track"><i style="width:${p}%;background:${avc(p)}"></i></div><div class="hs"><span style="color:#d8534f"><b>${v.atr}</b> atrasadas</span><span><b>${v.cerr}</b> cerradas</span><span><b>${pc(v.com,v.activa)}%</b> coment.</span></div></div>`;});
-  h+='</div><div class="sec">Detalle por hunter</div><div style="overflow-x:auto"><table><thead><tr><th>Hunter</th><th>Cuentas</th><th>Activas</th><th>Cerradas</th><th>Atrasadas ⚠</th><th>Sin trabajar</th><th>% Avance</th></tr></thead><tbody>';
-  ['A','B','C'].forEach(e=>{const v=heads[e];
-    h+=`<tr class="hd"><td>Equipo ${HNAME[e]} (${e})</td><td>${v.leads}</td><td>${v.activa}</td><td>${v.cerr}</td><td>${v.atr}</td><td>${v.sin}</td><td>${pc(v.trab,v.activa)}%</td></tr>`;
-    hunters.filter(x=>x.eq===e).sort((a,b)=>b.atr-a.atr||a.h.localeCompare(b.h)).forEach(x=>{const p=pc(x.trab,x.activa);
-      h+=`<tr class="${x.atr>0?'al':''}"><td>${x.h}</td><td>${x.leads}</td><td>${x.activa}</td><td>${x.cerr}</td><td class="${x.atr>0?'cr':''}">${x.atr}</td><td class="${x.sin>0?'cr':''}">${x.sin}</td><td><b>${p}%</b></td></tr>`;});
-  });
-  h+='</tbody></table></div><div class="sec">Análisis</div><div class="ana">';
-  const tg=p=>p>=70?'bien':p>=45?'regular':'atrasado';
-  h+=`<h4>General</h4><p><b>${G.leads}</b> cuentas: <b>${G.activa}</b> activas, <b>${G.cerr}</b> cerradas, <b>${G.caid}</b> caídas. De las activas, <b style="color:#d8534f">${G.atr} atrasadas</b> y <b>${G.sin}</b> sin tocar.</p>`;
-  ['A','B','C'].forEach(e=>{const v=heads[e];const p=pc(v.trab,v.activa);const hs=hunters.filter(x=>x.eq===e).map(x=>({...x,p:pc(x.trab,x.activa)}));const w=hs.slice().sort((a,b)=>b.atr-a.atr)[0]||{h:'—',atr:0};
-    h+=`<h4>Equipo ${HNAME[e]} — ${tg(p)}</h4><p>Avance <b>${p}%</b> · <b style="color:#d8534f">${v.atr} atrasadas</b>. ${v.atr>0?('Mayor alerta: <b>'+w.h+'</b> ('+w.atr+').'):'Sin atrasadas.'}</p>`;});
-  h+='</div></div>';
+  h+='</div>';
   host.innerHTML=h;
   (async()=>{
     try{
