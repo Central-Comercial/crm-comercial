@@ -1520,22 +1520,48 @@ function renderAnalisis(){
   host.innerHTML=h;
   (async()=>{
     try{
-      const funNow={}; STAGES.forEach(([k])=>funNow[k]=FUN[k].n);
-      const summary={general:G,heads,funnel:funNow,cartera:funTotV};
+      /* Foto COMPLETA por hunter y etapa (sin el filtro de chips: así el historial se puede filtrar después) */
+      const snapH={};
+      (LEADS||[]).forEach(l=>{
+        if((l.linea||'central')!=='central') return;
+        const e2=mapEstado(l.estado_raw||''); if(e2==='exploracion') return;
+        const u2=umap[l.hunter]; if(!u2||!['A','B','C'].includes(u2.eq))return;
+        const cerr2=e2==='cerrado'||l.categoria==='cerrado';
+        if(l.categoria==='caido') return;
+        if(cerr2 && (l.close||'').toUpperCase().trim()!==mesAct) return;
+        const st2=cerr2?'cerrado':e2, key=l.hunter;
+        if(!snapH[key])snapH[key]={e:u2.eq,v:0,s:{prospecto:0,oportunidad:0,negociacion:0,precierre:0,cerrado:0}};
+        snapH[key].s[st2]++; snapH[key].v+=(+l.value||0);
+      });
+      /* Agrega una foto según el filtro activo (head/hunter) */
+      const aggPH=(ph)=>{const s={prospecto:0,oportunidad:0,negociacion:0,precierre:0,cerrado:0};let v=0;
+        Object.entries(ph||{}).forEach(([u,d])=>{
+          if(window.anlHunter && u!==window.anlHunter) return;
+          if(window.anlHead && d.e!==window.anlHead) return;
+          const ds=d.s||{}; STAGES.forEach(([k])=>s[k]+=(ds[k]||0)); v+=(+d.v||0);
+        });
+        return {s,v,leads:STAGES.reduce((a,[k])=>a+s[k],0),cerr:s.cerrado};
+      };
+      let gL=0,gC=0,gV=0; Object.values(snapH).forEach(d=>{const ds=d.s||{};gL+=ds.prospecto+ds.oportunidad+ds.negociacion+ds.precierre+ds.cerrado;gC+=ds.cerrado;gV+=(+d.v||0);});
+      const summary={perHunter:snapH,general:{leads:gL,cerr:gC},cartera:gV};
+      const histLabel = window.anlHunter?('Hunter: '+((umap[window.anlHunter]||{}).nombre||window.anlHunter)) : window.anlHead?('Equipo '+HNAME[window.anlHead]) : 'General (todos los equipos)';
+
+      /* Movimiento del embudo por etapa vs el día anterior (respeta el filtro) */
       const pr=await fetch(`${SB_URL}/rest/v1/funnel_snapshots?fecha=lt.${today}&order=fecha.desc&limit=1`,{headers:{apikey:SB_KEY,'Authorization':'Bearer '+SB_KEY}});
       if(pr.ok){const pd=await pr.json();
         if(pd.length){const P=pd[0].data;
-          const dd=(id,now,was,inv)=>{const el=document.getElementById(id); if(!el||was==null)return; const d=now-was; if(d===0){el.textContent='= 0';el.className='dlt fl';return;} const good=inv?d<0:d>0; el.textContent=(d>0?'▲ +':'▼ ')+d; el.className='dlt '+(good?'up':'dn');};
-          dd('d-leads',G.leads,P.general.leads); dd('d-act',G.activa,P.general.activa); dd('d-cer',G.cerr,P.general.cerr); dd('d-atr',G.atr,P.general.atr,true);
-          /* Movimiento del embudo por etapa vs el día anterior */
-          if(P.funnel){STAGES.forEach(([k])=>{const was=P.funnel[k]; if(was==null)return; const dv=FUN[k].n-was;
+          const prevAgg = P.perHunter ? aggPH(P.perHunter) : ((P.funnel&&!window.anlHead&&!window.anlHunter)?{s:P.funnel}:null);
+          if(prevAgg&&prevAgg.s){STAGES.forEach(([k])=>{const was=prevAgg.s[k]; if(was==null)return; const dv=FUN[k].n-was;
             if(window._FUN[k])window._FUN[k].delta=dv;
-            const be=document.getElementById('fd-'+k); if(be){be.textContent=dv>0?'▲ +'+dv:dv<0?'▼ '+dv:'= 0';}});}
+            const be=document.getElementById('fd-'+k); if(be)be.textContent=dv>0?'▲ +'+dv:dv<0?'▼ '+dv:'= 0';});}
           const c=document.getElementById('cmp'); if(c)c.textContent='· comparativo vs '+pd[0].fecha;
         } else { const c=document.getElementById('cmp'); if(c)c.textContent='· primer día (el comparativo aparece mañana)'; }
       }
+
+      /* Guarda la foto COMPLETA de hoy */
       await fetch(`${SB_URL}/rest/v1/funnel_snapshots?on_conflict=fecha`,{method:'POST',headers:{apikey:SB_KEY,'Authorization':'Bearer '+SB_KEY,'Content-Type':'application/json','Prefer':'resolution=merge-duplicates'},body:JSON.stringify([{fecha:today,data:summary}])});
-      /* ── Historial completo del embudo ── */
+
+      /* ── Historial del embudo, filtrado por el chip activo ── */
       const hd=document.getElementById('fun-hist');
       if(hd){
         const hr=await fetch(`${SB_URL}/rest/v1/funnel_snapshots?order=fecha.asc&select=fecha,data`,{headers:{apikey:SB_KEY,'Authorization':'Bearer '+SB_KEY}});
@@ -1544,28 +1570,34 @@ function renderAnalisis(){
           if(!all.length){ hd.innerHTML='Aún no hay historial guardado. Desde mañana verás cómo se mueve el embudo día a día.'; }
           else{
             const nf=n=>Number(n||0).toLocaleString('es-PE');
-            let th='<div style="overflow-x:auto"><table><thead><tr><th>Fecha</th><th>Cuentas</th><th>Variación</th><th>Cerradas</th><th>Cartera (S/)</th></tr></thead><tbody>';
-            let prev=null;
-            all.forEach(r=>{const g=(r.data&&r.data.general)||{};const n=g.leads||0;const cer=g.cerr||0;const car=(r.data&&r.data.cartera)||0;
+            let th=`<div style="font-size:12px;color:#64708a;margin-bottom:8px">Mostrando: <b style="color:#1e2761">${histLabel}</b></div>`;
+            th+='<div style="overflow-x:auto"><table><thead><tr><th>Fecha</th><th>Cuentas</th><th>Variación</th><th>Cerradas</th><th>Cartera (S/)</th></tr></thead><tbody>';
+            let prevN=null, firstN=null, firstC=null, lastN=0, lastC=0;
+            all.forEach(r=>{
+              const ph=r.data&&r.data.perHunter; let n,cer,car;
+              if(ph){const a=aggPH(ph); n=a.leads; cer=a.cerr; car=a.v;}
+              else if(!window.anlHead&&!window.anlHunter){const g=(r.data&&r.data.general)||{}; n=g.leads||0; cer=g.cerr||0; car=(r.data&&r.data.cartera)||0;}
+              else { n=null; }
+              if(n==null){ th+=`<tr><td>${r.fecha}</td><td colspan="4" style="color:#9aa5b4">sin detalle por hunter ese día</td></tr>`; return; }
               let v='—';
-              if(prev!=null){const d=n-prev; v=d>0?`<span style="color:#1d9e75;font-weight:800">▲ +${d}</span>`:d<0?`<span style="color:#d8534f;font-weight:800">▼ ${d}</span>`:'<span style="color:#8a93a6">= 0</span>';}
+              if(prevN!=null){const d=n-prevN; v=d>0?`<span style="color:#1d9e75;font-weight:800">▲ +${d}</span>`:d<0?`<span style="color:#d8534f;font-weight:800">▼ ${d}</span>`:'<span style="color:#8a93a6">= 0</span>';}
               th+=`<tr><td>${r.fecha}</td><td>${n}</td><td>${v}</td><td>${cer}</td><td>S/ ${nf(car)}</td></tr>`;
-              prev=n;});
+              if(firstN==null){firstN=n;firstC=cer;} lastN=n; lastC=cer; prevN=n;
+            });
             th+='</tbody></table></div>';
-            const g0=(all[0].data&&all[0].data.general)||{}, gL=(all[all.length-1].data&&all[all.length-1].data.general)||{};
-            const dTot=(gL.leads||0)-(g0.leads||0), cerGrow=Math.max(0,(gL.cerr||0)-(g0.cerr||0));
-            const tend=dTot>0?`creció <b style="color:#1d9e75">▲ +${dTot}</b>`:dTot<0?`bajó <b style="color:#d8534f">▼ ${dTot}</b>`:'se mantuvo igual';
-            th+=`<p style="margin:10px 0 0">En <b>${all.length}</b> día(s) registrados, el embudo pasó de <b>${g0.leads||0}</b> a <b>${gL.leads||0}</b> cuentas (${tend}). En ese periodo se cerraron <b>${cerGrow}</b> cuentas.</p>`;
+            if(firstN!=null){
+              const dTot=lastN-firstN, cerGrow=Math.max(0,lastC-firstC);
+              const tend=dTot>0?`creció <b style="color:#1d9e75">▲ +${dTot}</b>`:dTot<0?`bajó <b style="color:#d8534f">▼ ${dTot}</b>`:'se mantuvo igual';
+              th+=`<p style="margin:10px 0 0">En <b>${all.length}</b> día(s), el embudo de <b>${histLabel}</b> pasó de <b>${firstN}</b> a <b>${lastN}</b> cuentas (${tend}). En ese periodo se cerraron <b>${cerGrow}</b> cuentas.</p>`;
+            }
             hd.innerHTML=th;
           }
         } else {
-          const hint = (hr.status===404||hr.status===400)
-            ? 'Falta crear la tabla <b>funnel_snapshots</b> en Supabase (corre el SQL 77). '
-            : 'Revisa los permisos (RLS) de la tabla funnel_snapshots. ';
-          hd.innerHTML = hint + '<span style="color:#8a93a6">[código '+hr.status+']</span>';
+          const hint=(hr.status===404||hr.status===400)?'Falta crear la tabla <b>funnel_snapshots</b> en Supabase (corre el SQL 77). ':'Revisa los permisos (RLS) de la tabla funnel_snapshots. ';
+          hd.innerHTML=hint+'<span style="color:#8a93a6">[código '+hr.status+']</span>';
         }
       }
-    }catch(e){/* tabla snapshots no creada: se omite comparativo/historial */
+    }catch(e){
       const hd=document.getElementById('fun-hist'); if(hd)hd.innerHTML='El historial requiere la tabla de snapshots (funnel_snapshots) en Supabase.';
     }
   })();
