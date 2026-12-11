@@ -1409,6 +1409,10 @@ function renderAnalisis(){
   const umap={}; (SB_USUARIOS||[]).forEach(u=>{umap[u.username]={eq:(u.equipo||'').toString().trim().toUpperCase(),nombre:u.nombre};});
   const bucket=v=>{v=+v||0;return v<50000?0:v<100000?1:v<200000?2:3;};
   const today=(()=>{try{return new Date().toLocaleDateString('en-CA',{timeZone:'America/Lima'});}catch(e){return new Date().toISOString().slice(0,10);}})();
+  /* Mes que estamos cerrando (mismo criterio del CRM: los 2 primeros días aún cuenta el mes anterior) */
+  const MESES=['ENERO','FEBRERO','MARZO','ABRIL','MAYO','JUNIO','JULIO','AGOSTO','SEPTIEMBRE','OCTUBRE','NOVIEMBRE','DICIEMBRE'];
+  const _pe=(()=>{try{const s=new Date().toLocaleDateString('en-CA',{timeZone:'America/Lima'}).split('-');return{y:+s[0],m:+s[1]-1,d:+s[2]};}catch(e){const n=new Date();return{y:n.getFullYear(),m:n.getMonth(),d:n.getDate()};}})();
+  const mesAct = _pe.d<=2 ? MESES[(_pe.m-1+12)%12] : MESES[_pe.m];
   const STAGES=[['prospecto','10%'],['oportunidad','25%'],['negociacion','50%'],['precierre','75%'],['cerrado','100%']];
   const FCOL={prospecto:'#9aa7d8',oportunidad:'#6f82c8',negociacion:'#4a5fb0',precierre:'#2f4596',cerrado:'#1d9e75'};
   const FUN={}; STAGES.forEach(([k])=>FUN[k]={n:0,val:0});
@@ -1421,6 +1425,8 @@ function renderAnalisis(){
     /* SOLO de 10% en adelante — se excluyen los 0% (exploración) */
     const est=(l.estado_raw||'').toLowerCase().trim();
     if(est==='exploracion'||est==='') return;
+    /* SOLO el mes que estamos cerrando (mes_cierre = mes actual) */
+    if((l.close||'').toUpperCase().trim()!==mesAct) return;
     const u=umap[l.hunter]; if(!u||!['A','B','C'].includes(u.eq))return;
     /* Filtro por Head / hunter (chips de arriba) */
     if(window.anlHead && u.eq!==window.anlHead) return;
@@ -1475,7 +1481,7 @@ function renderAnalisis(){
     h+='</div>';
   }
   const fctx = window.anlHunter?(' · '+((umap[window.anlHunter]||{}).nombre||window.anlHunter)) : window.anlHead?(' · Equipo '+HNAME[window.anlHead]):'';
-  h+=`<div class="sec">Embudo de captura${fctx} <button class="rf" onclick="renderAnalisis()">↻ Actualizar</button> <span style="font-weight:500;color:#8a93a6;text-transform:none;letter-spacing:0">· solo lead central (propio + central), de 10% en adelante</span> <span id="cmp" style="font-weight:500;color:#8a93a6;text-transform:none;letter-spacing:0"></span></div>`;
+  h+=`<div class="sec">Embudo de captura${fctx} <button class="rf" onclick="renderAnalisis()">↻ Actualizar</button> <span style="font-weight:500;color:#8a93a6;text-transform:none;letter-spacing:0">· lead central (propio + central), 10% en adelante · mes de cierre: ${mesAct}</span> <span id="cmp" style="font-weight:500;color:#8a93a6;text-transform:none;letter-spacing:0"></span></div>`;
   h+='<div class="fun"><div class="vfun" id="vfun">';
   const TAPER=[100,86,72,56,40,24];
   STAGES.forEach(([k,lbl],i)=>{const f=FUN[k];
