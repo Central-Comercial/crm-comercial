@@ -1510,7 +1510,7 @@ function renderAnalisis(){
     try{
       const funNow={}; STAGES.forEach(([k])=>funNow[k]=FUN[k].n);
       const summary={general:G,heads,funnel:funNow,cartera:funTotV};
-      const pr=await fetch(`${window.SB_URL}/rest/v1/funnel_snapshots?fecha=lt.${today}&order=fecha.desc&limit=1`,{headers:{apikey:window.SB_KEY,'Authorization':'Bearer '+window.SB_KEY}});
+      const pr=await fetch(`${SB_URL}/rest/v1/funnel_snapshots?fecha=lt.${today}&order=fecha.desc&limit=1`,{headers:{apikey:SB_KEY,'Authorization':'Bearer '+SB_KEY}});
       if(pr.ok){const pd=await pr.json();
         if(pd.length){const P=pd[0].data;
           const dd=(id,now,was,inv)=>{const el=document.getElementById(id); if(!el||was==null)return; const d=now-was; if(d===0){el.textContent='= 0';el.className='dlt fl';return;} const good=inv?d<0:d>0; el.textContent=(d>0?'▲ +':'▼ ')+d; el.className='dlt '+(good?'up':'dn');};
@@ -1522,11 +1522,11 @@ function renderAnalisis(){
           const c=document.getElementById('cmp'); if(c)c.textContent='· comparativo vs '+pd[0].fecha;
         } else { const c=document.getElementById('cmp'); if(c)c.textContent='· primer día (el comparativo aparece mañana)'; }
       }
-      await fetch(`${window.SB_URL}/rest/v1/funnel_snapshots?on_conflict=fecha`,{method:'POST',headers:{apikey:window.SB_KEY,'Authorization':'Bearer '+window.SB_KEY,'Content-Type':'application/json','Prefer':'resolution=merge-duplicates'},body:JSON.stringify([{fecha:today,data:summary}])});
+      await fetch(`${SB_URL}/rest/v1/funnel_snapshots?on_conflict=fecha`,{method:'POST',headers:{apikey:SB_KEY,'Authorization':'Bearer '+SB_KEY,'Content-Type':'application/json','Prefer':'resolution=merge-duplicates'},body:JSON.stringify([{fecha:today,data:summary}])});
       /* ── Historial completo del embudo ── */
       const hd=document.getElementById('fun-hist');
       if(hd){
-        const hr=await fetch(`${window.SB_URL}/rest/v1/funnel_snapshots?order=fecha.asc&select=fecha,data`,{headers:{apikey:window.SB_KEY,'Authorization':'Bearer '+window.SB_KEY}});
+        const hr=await fetch(`${SB_URL}/rest/v1/funnel_snapshots?order=fecha.asc&select=fecha,data`,{headers:{apikey:SB_KEY,'Authorization':'Bearer '+SB_KEY}});
         if(hr.ok){
           const all=await hr.json();
           if(!all.length){ hd.innerHTML='Aún no hay historial guardado. Desde mañana verás cómo se mueve el embudo día a día.'; }
