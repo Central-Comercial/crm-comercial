@@ -1546,7 +1546,12 @@ function renderAnalisis(){
             th+=`<p style="margin:10px 0 0">En <b>${all.length}</b> día(s) registrados, el embudo pasó de <b>${g0.leads||0}</b> a <b>${gL.leads||0}</b> cuentas (${tend}). En ese periodo se cerraron <b>${cerGrow}</b> cuentas.</p>`;
             hd.innerHTML=th;
           }
-        } else { hd.innerHTML='No se pudo cargar el historial.'; }
+        } else {
+          const hint = (hr.status===404||hr.status===400)
+            ? 'Falta crear la tabla <b>funnel_snapshots</b> en Supabase (corre el SQL 77). '
+            : 'Revisa los permisos (RLS) de la tabla funnel_snapshots. ';
+          hd.innerHTML = hint + '<span style="color:#8a93a6">[código '+hr.status+']</span>';
+        }
       }
     }catch(e){/* tabla snapshots no creada: se omite comparativo/historial */
       const hd=document.getElementById('fun-hist'); if(hd)hd.innerHTML='El historial requiere la tabla de snapshots (funnel_snapshots) en Supabase.';
