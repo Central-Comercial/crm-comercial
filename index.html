@@ -1394,7 +1394,15 @@ function renderAnalisis(){
 #view-kpi .anl .vseg .vct span{font-size:11px;font-weight:600;opacity:.9}
 #view-kpi .anl .vseg .vdl{display:inline-block;margin-top:3px;font-size:11px;font-weight:800;padding:1px 8px;border-radius:10px;background:rgba(255,255,255,.25)}
 #view-kpi .anl .vseg .vdl:empty{display:none}
-#view-kpi .anl .vdet{max-width:560px;margin:9px auto 0;background:#fff;border:1px solid #e2e7f0;border-radius:10px;padding:10px 14px;font-size:13px;color:#1c2538;text-align:center}`;
+#view-kpi .anl .vdet{max-width:560px;margin:9px auto 0;background:#fff;border:1px solid #e2e7f0;border-radius:10px;padding:10px 14px;font-size:13px;color:#1c2538;text-align:center}
+#view-kpi .anl .flt{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:2px 0 8px}
+#view-kpi .anl .flt .lbl{font-size:11px;font-weight:700;color:#64708a;text-transform:uppercase;letter-spacing:.6px;margin-right:2px}
+#view-kpi .anl .chip{display:inline-flex;align-items:center;gap:6px;background:#fff;border:1px solid #d8deeb;color:#1e2761;border-radius:20px;padding:6px 13px;font-size:12.5px;font-weight:600;cursor:pointer;transition:all .12s}
+#view-kpi .anl .chip:hover{border-color:#1e2761;transform:translateY(-1px)}
+#view-kpi .anl .chip.on{background:#1e2761;color:#fff;border-color:#1e2761}
+#view-kpi .anl .chip .ci{font-size:15px;line-height:1}
+#view-kpi .anl .chip .cc{font-size:11px;font-weight:700;opacity:.7;background:rgba(0,0,0,.06);border-radius:9px;padding:0 6px}
+#view-kpi .anl .chip.on .cc{background:rgba(255,255,255,.2);opacity:.95}`;
     document.head.appendChild(st);
   }
   const CICLO=[15,20,25,34], HNAME={A:'Carlos',B:'Ana',C:'Rosa'};
@@ -1414,6 +1422,9 @@ function renderAnalisis(){
     const est=(l.estado_raw||'').toLowerCase().trim();
     if(est==='exploracion'||est==='') return;
     const u=umap[l.hunter]; if(!u||!['A','B','C'].includes(u.eq))return;
+    /* Filtro por Head / hunter (chips de arriba) */
+    if(window.anlHead && u.eq!==window.anlHead) return;
+    if(window.anlHunter && l.hunter!==window.anlHunter) return;
     /* Embudo global por etapa */
     if(FUN[est]){FUN[est].n++; FUN[est].val+=(+l.value||0);}
     {const b=bucket(l.value); SZ[b].n++; SZ[b].val+=(+l.value||0); MX[b][est]=(MX[b][est]||0)+1;}
@@ -1438,6 +1449,11 @@ function renderAnalisis(){
     document.querySelectorAll('#vfun .vseg').forEach(s=>s.classList.toggle('sel',s.getAttribute('data-k')===k));
     const mv=d.delta==null?'':` · movimiento vs ayer: <b style="color:${d.delta>0?'#1d9e75':d.delta<0?'#d8534f':'#8a93a6'}">${d.delta>0?'▲ +'+d.delta:d.delta<0?'▼ '+d.delta:'= 0'}</b>`;
     el.innerHTML=`<b>${d.lbl} · ${d.name}</b> — <b>${d.n}</b> cuentas (${d.pct}% del total) · cartera <b>S/ ${d.val.toLocaleString('es-PE')}</b>${mv}`;};
+  const headHunters={A:[],B:[],C:[]};
+  (SB_USUARIOS||[]).forEach(u=>{const e=(u.equipo||'').toString().trim().toUpperCase(); if(['A','B','C'].includes(e)&&u.rol==='hunter')headHunters[e].push({u:u.username,nombre:u.nombre});});
+  Object.values(headHunters).forEach(a=>a.sort((x,y)=>(x.nombre||'').localeCompare(y.nombre||'')));
+  window.setAnlHead=function(e){window.anlHead=e;window.anlHunter='';renderAnalisis();};
+  window.setAnlHunter=function(u){window.anlHunter=u;renderAnalisis();};
   const hunters=Object.values(hagg);
   const z=()=>({leads:0,activa:0,cerr:0,caid:0,trab:0,sin:0,atr:0,com:0,n:0});
   const heads={A:z(),B:z(),C:z()};
@@ -1447,7 +1463,19 @@ function renderAnalisis(){
   const avc=p=>p>=70?'#1d9e75':p>=45?'#e0a21a':'#d8534f';
   const topAtr=hunters.filter(x=>x.atr>0).sort((a,b)=>b.atr-a.atr).slice(0,6);
   let h='<div class="anl">';
-  h+=`<div class="sec">Embudo de captura <span style="font-weight:500;color:#8a93a6;text-transform:none;letter-spacing:0">· solo lead central (propio + central), de 10% en adelante</span></div>`;
+  /* ── Barra de filtros: por Head y por hunter ── */
+  h+='<div class="flt"><span class="lbl">Head</span>';
+  h+=`<div class="chip ${!window.anlHead?'on':''}" onclick="setAnlHead('')"><i class="ti ti-layout-grid ci"></i>Todos</div>`;
+  ['A','B','C'].forEach(e=>{h+=`<div class="chip ${window.anlHead===e?'on':''}" onclick="setAnlHead('${e}')"><i class="ti ti-user-star ci"></i>${HNAME[e]}</div>`;});
+  h+='</div>';
+  if(window.anlHead){
+    h+='<div class="flt"><span class="lbl">Hunter</span>';
+    h+=`<div class="chip ${!window.anlHunter?'on':''}" onclick="setAnlHunter('')"><i class="ti ti-users ci"></i>Todo el equipo</div>`;
+    headHunters[window.anlHead].forEach(x=>{h+=`<div class="chip ${window.anlHunter===x.u?'on':''}" onclick="setAnlHunter('${x.u}')"><i class="ti ti-user ci"></i>${x.nombre}</div>`;});
+    h+='</div>';
+  }
+  const fctx = window.anlHunter?(' · '+((umap[window.anlHunter]||{}).nombre||window.anlHunter)) : window.anlHead?(' · Equipo '+HNAME[window.anlHead]):'';
+  h+=`<div class="sec">Embudo de captura${fctx} <button class="rf" onclick="renderAnalisis()">↻ Actualizar</button> <span style="font-weight:500;color:#8a93a6;text-transform:none;letter-spacing:0">· solo lead central (propio + central), de 10% en adelante</span> <span id="cmp" style="font-weight:500;color:#8a93a6;text-transform:none;letter-spacing:0"></span></div>`;
   h+='<div class="fun"><div class="vfun" id="vfun">';
   const TAPER=[100,86,72,56,40,24];
   STAGES.forEach(([k,lbl],i)=>{const f=FUN[k];
@@ -1467,11 +1495,6 @@ function renderAnalisis(){
   STAGES.forEach(([k])=>{h+=`<td>${FUN[k].n}</td>`;});
   h+=`<td>${funTotN}</td></tr>`;
   h+='</tbody></table></div>';
-  h+=`<div class="sec">Resumen general — captura (10% en adelante) <button class="rf" onclick="renderAnalisis()">↻ Actualizar</button> <span id="cmp" style="font-weight:500;color:#8a93a6;text-transform:none;letter-spacing:0"></span></div><div class="kpis">`;
-  h+=`<div class="kpi"><div class="n">${G.leads}</div><div class="l">Cuentas totales</div><div class="dlt" id="d-leads"></div></div>`;
-  h+=`<div class="kpi"><div class="n">${G.activa}</div><div class="l">Activas</div><div class="dlt" id="d-act"></div></div>`;
-  h+=`<div class="kpi"><div class="n" style="color:#1d9e75">${G.cerr}</div><div class="l">Cerradas</div><div class="dlt" id="d-cer"></div></div>`;
-  h+=`<div class="kpi"><div class="n" style="color:#d8534f">${G.atr}</div><div class="l">Atrasadas</div></div></div>`;
   const topStage=STAGES.map(([k,lbl])=>({lbl,name:SNAME[k],n:FUN[k].n})).sort((a,b)=>b.n-a.n)[0]||{lbl:'—',name:'',n:0};
   const conv=funTotN?Math.round(FUN.cerrado.n/funTotN*100):0;
   const actPipe=funTotN-FUN.cerrado.n;
