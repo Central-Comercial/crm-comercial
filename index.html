@@ -1422,23 +1422,29 @@ function renderAnalisis(){
   (LEADS||[]).forEach(l=>{
     /* SOLO leads de CAPTURA (línea central: propio o central) */
     if((l.linea||'central')!=='central') return;
+    /* Normalizo el estado con la MISMA función del CRM (maneja variantes y nombres viejos) */
+    const est=mapEstado(l.estado_raw||'');
     /* SOLO de 10% en adelante — se excluyen los 0% (exploración) */
-    const est=(l.estado_raw||'').toLowerCase().trim();
-    if(est==='exploracion'||est==='') return;
-    /* SOLO el mes que estamos cerrando (mes_cierre = mes actual) */
-    if((l.close||'').toUpperCase().trim()!==mesAct) return;
+    if(est==='exploracion') return;
     const u=umap[l.hunter]; if(!u||!['A','B','C'].includes(u.eq))return;
     /* Filtro por Head / hunter (chips de arriba) */
     if(window.anlHead && u.eq!==window.anlHead) return;
     if(window.anlHunter && l.hunter!==window.anlHunter) return;
-    /* Embudo global por etapa */
-    if(FUN[est]){FUN[est].n++; FUN[est].val+=(+l.value||0);}
-    {const b=bucket(l.value); SZ[b].n++; SZ[b].val+=(+l.value||0); MX[b][est]=(MX[b][est]||0)+1;}
+    const esCerrado = est==='cerrado' || l.categoria==='cerrado';
+    const esCaido   = l.categoria==='caido';
+    /* Caídos fuera del embudo */
+    if(esCaido) return;
+    /* Activas: de cualquier mes · Cerradas: solo del mes en curso */
+    if(esCerrado && (l.close||'').toUpperCase().trim()!==mesAct) return;
+    /* Etapa efectiva (una cerrada va a 100% aunque su estado_raw fuese otro) */
+    const stage = esCerrado ? 'cerrado' : est;
+    /* Embudo + matriz por tamaño */
+    if(FUN[stage]){FUN[stage].n++; FUN[stage].val+=(+l.value||0);}
+    {const b=bucket(l.value); SZ[b].n++; SZ[b].val+=(+l.value||0); MX[b][stage]=(MX[b][stage]||0)+1;}
     const k=u.nombre;
     if(!hagg[k])hagg[k]={h:u.nombre,eq:u.eq,leads:0,activa:0,cerr:0,caid:0,trab:0,sin:0,atr:0,com:0};
     const o=hagg[k]; o.leads++;
-    if(est==='cerrado'||l.categoria==='cerrado'){o.cerr++;return;}
-    if(l.categoria==='caido'){o.caid++;return;}
+    if(esCerrado){o.cerr++;return;}
     o.activa++;
     o.trab++; /* sin 0%: toda activa aquí ya está trabajada */
     if((l.note||'').trim()!=='')o.com++;
@@ -1481,7 +1487,7 @@ function renderAnalisis(){
     h+='</div>';
   }
   const fctx = window.anlHunter?(' · '+((umap[window.anlHunter]||{}).nombre||window.anlHunter)) : window.anlHead?(' · Equipo '+HNAME[window.anlHead]):'';
-  h+=`<div class="sec">Embudo de captura${fctx} <button class="rf" onclick="renderAnalisis()">↻ Actualizar</button> <span style="font-weight:500;color:#8a93a6;text-transform:none;letter-spacing:0">· lead central (propio + central), 10% en adelante · mes de cierre: ${mesAct}</span> <span id="cmp" style="font-weight:500;color:#8a93a6;text-transform:none;letter-spacing:0"></span></div>`;
+  h+=`<div class="sec">Embudo de captura${fctx} <button class="rf" onclick="renderAnalisis()">↻ Actualizar</button> <span style="font-weight:500;color:#8a93a6;text-transform:none;letter-spacing:0">· lead central (propio + central), 10% en adelante · activas de cualquier mes + cerradas de ${mesAct}</span> <span id="cmp" style="font-weight:500;color:#8a93a6;text-transform:none;letter-spacing:0"></span></div>`;
   h+='<div class="fun"><div class="vfun" id="vfun">';
   const TAPER=[100,86,72,56,40,24];
   STAGES.forEach(([k,lbl],i)=>{const f=FUN[k];
