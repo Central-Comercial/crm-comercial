@@ -1332,9 +1332,13 @@ function ensureCrmView(){
 }
 function renderAnalisis(){
   const host=document.getElementById('view-kpi'); if(!host) return;
-  /* Acceso restringido: solo Sebastian (scavalier) y Christopher (clopez) */
-  if(!['scavalier','clopez'].includes((curUser.username||'').toLowerCase())){
-    host.innerHTML='<div style="padding:48px;text-align:center;color:#999;">Sin acceso.</div>'; return;
+  /* Alcance por rol: analistas/director/viewer ven TODO · head ve su equipo · hunter solo lo suyo */
+  function anlScope(){
+    const u=curUser||{}; const un=(u.username||'').toLowerCase(); const rol=(u.role||'').toLowerCase();
+    if(un==='scavalier'||un==='clopez'||rol==='analista'||rol==='director'||rol==='viewer') return {mode:'all'};
+    if(rol==='head')   return {mode:'head',   eq:(u.equipo||'').toString().trim().toUpperCase()};
+    if(rol==='hunter') return {mode:'hunter', user:u.username, eq:(u.equipo||'').toString().trim().toUpperCase()};
+    return {mode:'all'};
   }
   if(!document.getElementById('anl-style')){
     const st=document.createElement('style'); st.id='anl-style';
@@ -1407,6 +1411,11 @@ function renderAnalisis(){
   }
   const CICLO=[15,20,25,34], HNAME={A:'Carlos',B:'Ana',C:'Rosa'};
   const umap={}; (SB_USUARIOS||[]).forEach(u=>{umap[u.username]={eq:(u.equipo||'').toString().trim().toUpperCase(),nombre:u.nombre};});
+  /* Forzar el filtro según el alcance del usuario (no se puede saltar ni por consola) */
+  (function(){const sc=anlScope();
+    if(sc.mode==='head'){window.anlHead=sc.eq; if(window.anlHunter){const u2=umap[window.anlHunter]; if(!u2||u2.eq!==sc.eq)window.anlHunter='';}}
+    else if(sc.mode==='hunter'){window.anlHead=(umap[sc.user]||{}).eq||sc.eq||''; window.anlHunter=sc.user;}
+  })();
   const bucket=v=>{v=+v||0;return v<50000?0:v<100000?1:v<200000?2:3;};
   const today=(()=>{try{return new Date().toLocaleDateString('en-CA',{timeZone:'America/Lima'});}catch(e){return new Date().toISOString().slice(0,10);}})();
   /* Mes que estamos cerrando (mismo criterio del CRM: los 2 primeros días aún cuenta el mes anterior) */
@@ -1430,6 +1439,10 @@ function renderAnalisis(){
     /* Filtro por Head / hunter (chips de arriba) */
     if(window.anlHead && u.eq!==window.anlHead) return;
     if(window.anlHunter && l.hunter!==window.anlHunter) return;
+    /* Filtro por origen: Lead Central vs Lead Propio */
+    if(window.anlOrigen){const _s=(l.source||'').toUpperCase();
+      if(window.anlOrigen==='propio'  && !_s.includes('PROPIO'))  return;
+      if(window.anlOrigen==='central' && !_s.includes('CENTRAL')) return;}
     const esCerrado = est==='cerrado' || l.categoria==='cerrado';
     const esCaido   = l.categoria==='caido';
     /* Caídos fuera del embudo */
@@ -1466,6 +1479,7 @@ function renderAnalisis(){
   Object.values(headHunters).forEach(a=>a.sort((x,y)=>(x.nombre||'').localeCompare(y.nombre||'')));
   window.setAnlHead=function(e){window.anlHead=e;window.anlHunter='';renderAnalisis();};
   window.setAnlHunter=function(u){window.anlHunter=u;renderAnalisis();};
+  window.setAnlOrigen=function(o){window.anlOrigen=o;renderAnalisis();};
   const hunters=Object.values(hagg);
   const z=()=>({leads:0,activa:0,cerr:0,caid:0,trab:0,sin:0,atr:0,com:0,n:0});
   const heads={A:z(),B:z(),C:z()};
@@ -1475,18 +1489,33 @@ function renderAnalisis(){
   const avc=p=>p>=70?'#1d9e75':p>=45?'#e0a21a':'#d8534f';
   const topAtr=hunters.filter(x=>x.atr>0).sort((a,b)=>b.atr-a.atr).slice(0,6);
   let h='<div class="anl">';
-  /* ── Barra de filtros: por Head y por hunter ── */
+  /* ── Barra de filtros: Head · Hunter · Origen (según alcance del usuario) ── */
+  const _scope=anlScope();
   h+='<div class="flt"><span class="lbl">Head</span>';
-  h+=`<div class="chip ${!window.anlHead?'on':''}" onclick="setAnlHead('')"><i class="ti ti-layout-grid ci"></i>Todos</div>`;
-  ['A','B','C'].forEach(e=>{h+=`<div class="chip ${window.anlHead===e?'on':''}" onclick="setAnlHead('${e}')"><i class="ti ti-user-star ci"></i>${HNAME[e]}</div>`;});
+  if(_scope.mode==='all'){
+    h+=`<div class="chip ${!window.anlHead?'on':''}" onclick="setAnlHead('')"><i class="ti ti-layout-grid ci"></i>Todos</div>`;
+    ['A','B','C'].forEach(e=>{h+=`<div class="chip ${window.anlHead===e?'on':''}" onclick="setAnlHead('${e}')"><i class="ti ti-user-star ci"></i>${HNAME[e]}</div>`;});
+  } else {
+    const _e=_scope.eq; h+=`<div class="chip on"><i class="ti ti-user-star ci"></i>Equipo ${HNAME[_e]||_e}</div>`;
+  }
   h+='</div>';
-  if(window.anlHead){
+  if(_scope.mode!=='hunter' && (window.anlHead||_scope.mode==='head')){
+    const _teamEq = _scope.mode==='head' ? _scope.eq : window.anlHead;
     h+='<div class="flt"><span class="lbl">Hunter</span>';
     h+=`<div class="chip ${!window.anlHunter?'on':''}" onclick="setAnlHunter('')"><i class="ti ti-users ci"></i>Todo el equipo</div>`;
-    headHunters[window.anlHead].forEach(x=>{h+=`<div class="chip ${window.anlHunter===x.u?'on':''}" onclick="setAnlHunter('${x.u}')"><i class="ti ti-user ci"></i>${x.nombre}</div>`;});
+    (headHunters[_teamEq]||[]).forEach(x=>{h+=`<div class="chip ${window.anlHunter===x.u?'on':''}" onclick="setAnlHunter('${x.u}')"><i class="ti ti-user ci"></i>${x.nombre}</div>`;});
     h+='</div>';
+  } else if(_scope.mode==='hunter'){
+    h+=`<div class="flt"><span class="lbl">Hunter</span><div class="chip on"><i class="ti ti-user ci"></i>${(umap[_scope.user]||{}).nombre||_scope.user}</div></div>`;
   }
-  const fctx = window.anlHunter?(' · '+((umap[window.anlHunter]||{}).nombre||window.anlHunter)) : window.anlHead?(' · Equipo '+HNAME[window.anlHead]):'';
+  /* Chips de origen: Lead Central vs Lead Propio */
+  h+='<div class="flt"><span class="lbl">Origen</span>';
+  h+=`<div class="chip ${!window.anlOrigen?'on':''}" onclick="setAnlOrigen('')"><i class="ti ti-list ci"></i>Todos</div>`;
+  h+=`<div class="chip ${window.anlOrigen==='central'?'on':''}" onclick="setAnlOrigen('central')"><i class="ti ti-building-bank ci"></i>Lead Central</div>`;
+  h+=`<div class="chip ${window.anlOrigen==='propio'?'on':''}" onclick="setAnlOrigen('propio')"><i class="ti ti-user-check ci"></i>Lead Propio</div>`;
+  h+='</div>';
+  const _oLbl = window.anlOrigen==='central'?' · Lead Central':window.anlOrigen==='propio'?' · Lead Propio':'';
+  const fctx = (window.anlHunter?(' · '+((umap[window.anlHunter]||{}).nombre||window.anlHunter)) : window.anlHead?(' · Equipo '+HNAME[window.anlHead]):'') + _oLbl;
   h+=`<div class="sec">Embudo de captura${fctx} <button class="rf" onclick="renderAnalisis()">↻ Actualizar</button> <span style="font-weight:500;color:#8a93a6;text-transform:none;letter-spacing:0">· lead central (propio + central), 10% en adelante · activas de cualquier mes + cerradas de ${mesAct}</span> <span id="cmp" style="font-weight:500;color:#8a93a6;text-transform:none;letter-spacing:0"></span></div>`;
   h+='<div class="fun"><div class="vfun" id="vfun">';
   const TAPER=[100,86,72,56,40,24];
@@ -1605,7 +1634,7 @@ function renderAnalisis(){
 
 function switchView(v){
   /* Análisis SOLO para Sebastian (scavalier) y Christopher (clopez) — nadie más, ni por consola */
-  if(v==='kpi' && !['scavalier','clopez'].includes((curUser.username||'').toLowerCase())){ return; }
+  /* Análisis: visible para todos los roles; el alcance lo limita renderAnalisis */
   ['crm','kpi','hunters','sala'].forEach(n=>{
     const el=document.getElementById('nav-'+n);
     if(el) el.classList.toggle('active',n===v);
@@ -1959,10 +1988,8 @@ function initApp(){
   if(nsp) nsp.style.display = isDAH ? 'flex' : 'none';
 
   /* Análisis (KPI) - SOLO Sebastian (scavalier) y Christopher (clopez) */
-  const ANL_USERS = ['scavalier','clopez'];
-  const puedeAnalisis = ANL_USERS.includes((curUser.username||'').toLowerCase());
   const nkpi = el('nav-kpi');
-  if(nkpi) nkpi.style.display = puedeAnalisis ? 'flex' : 'none';
+  if(nkpi) nkpi.style.display = 'flex';  /* Análisis visible para todos los roles */
 
   const tabs=getTabs();
   buildTabNav(tabs);
