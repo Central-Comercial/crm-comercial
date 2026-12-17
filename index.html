@@ -1626,12 +1626,17 @@ function renderAnalisis(){
   h+=`<b>${FUN.cerrado.n}</b> cerradas (<b>${conv}%</b> de conversión) y <b>${actPipe}</b> activas en el pipeline. `;
   h+=`La etapa con más cuentas es <b>${topStage.lbl} · ${topStage.name}</b> (${topStage.n}).`;
   h+='</p></div>';
-  /* ── Resumen por head y hunter + cuadros (independiente de los chips: muestra a todos) ── */
+  /* ── Resumen por head y hunter + cuadros (respeta el acceso: hunter solo él, head su equipo, analista/director todo) ── */
+  const _SC=_scope;
+  const _inScope=(eq,hu)=> _SC.mode==='hunter'? hu===_SC.user : _SC.mode==='head'? eq===_SC.eq : true;
+  const _teamsShown=_SC.mode==='all'?['A','B','C']:[_SC.eq];
+  const _showHeadsCuadro=_SC.mode!=='hunter';
   const rollH={};
   (LEADS||[]).forEach(l=>{
     if((l.linea||'central')!=='central') return;
     const e3=mapEstado(l.estado_raw||''); if(e3==='exploracion') return;
     const u3=umap[l.hunter]; if(!u3||!['A','B','C'].includes(u3.eq)) return;
+    if(!_inScope(u3.eq,l.hunter)) return;
     const cerr3=e3==='cerrado'||l.categoria==='cerrado';
     if(l.categoria==='caido') return;
     if(cerr3 && (l.close||'').toUpperCase().trim()!==mesAct) return;
@@ -1639,7 +1644,7 @@ function renderAnalisis(){
     if(!rollH[l.hunter])rollH[l.hunter]={nombre:u3.nombre,eq:u3.eq,n:0,val:0,cerr:0,s:{prospecto:0,oportunidad:0,negociacion:0,precierre:0,cerrado:0}};
     const o=rollH[l.hunter]; o.n++; o.val+=(+l.value||0); o.s[st3]++; if(cerr3)o.cerr++;
   });
-  const roster=(SB_USUARIOS||[]).filter(u=>u.rol==='hunter'&&['A','B','C'].includes((u.equipo||'').toString().trim().toUpperCase()));
+  const roster=(SB_USUARIOS||[]).filter(u=>u.rol==='hunter'&&['A','B','C'].includes((u.equipo||'').toString().trim().toUpperCase())&&_inScope((u.equipo||'').toString().trim().toUpperCase(),u.username));
   roster.forEach(u=>{const k=u.username, eq=(u.equipo||'').toString().trim().toUpperCase(); if(!rollH[k])rollH[k]={nombre:u.nombre,eq:eq,n:0,val:0,cerr:0,s:{prospecto:0,oportunidad:0,negociacion:0,precierre:0,cerrado:0}};});
   const nHead={A:0,B:0,C:0}; roster.forEach(u=>{const e=(u.equipo||'').toString().trim().toUpperCase(); if(nHead[e]!=null)nHead[e]++;});
   const QUOTA_POT={SR:3000000,JR:2500000}; const potQuota=nm=>QUOTA_POT[nivelOf(nm)]||QUOTA_POT.JR;
@@ -1649,10 +1654,11 @@ function renderAnalisis(){
   const pe=(n,c)=>c?Math.round(n/c*100):0;
   const gVal=Object.values(rollH).reduce((s,o)=>s+o.val,0);
   h+='<div class="sec">Resumen por head y hunter</div><div class="ana">';
-  ['A','B','C'].forEach(e=>{
+  _teamsShown.forEach(e=>{
     const rh=rollHead[e], cuotaH=30*nHead[e], pctH=pe(rh.n,cuotaH);
     const hus=Object.values(rollH).filter(o=>o.eq===e).sort((a,b)=>b.n-a.n);
-    h+=`<div style="margin:0 0 12px"><p style="margin:0 0 5px"><b style="color:#1e2761">${HNAME[e]} · Equipo ${e}</b> — ${rh.n} cuentas · S/ ${rh.val.toLocaleString('es-PE')} · cuota ${cuotaH} (${nHead[e]} hunters × 30) · <b style="color:${pcol(pctH)}">${pctH}%</b></p>`;
+    h+='<div style="margin:0 0 12px">';
+    if(_SC.mode!=='hunter') h+=`<p style="margin:0 0 5px"><b style="color:#1e2761">${HNAME[e]} · Equipo ${e}</b> — ${rh.n} cuentas · S/ ${rh.val.toLocaleString('es-PE')} · cuota ${cuotaH} (${nHead[e]} hunters × 30) · <b style="color:${pcol(pctH)}">${pctH}%</b></p>`;
     hus.forEach(o=>{
       const niv=nivelOf(o.nombre), pct=pe(o.n,30);
       let dom='—',dn=-1; STAGES.forEach(([st])=>{if(o.s[st]>dn){dn=o.s[st];dom=SNAME[st];}});
@@ -1662,12 +1668,14 @@ function renderAnalisis(){
     h+='</div>';
   });
   h+='</div>';
+  if(_showHeadsCuadro){
   h+='<div class="sec">Cuadro resumen — Heads</div><div style="overflow-x:auto"><table><thead><tr><th>Head</th><th>Total cuentas</th><th>Potencial (S/)</th><th>Cuota pot. (S/)</th><th>% pot</th><th>Cuota (ctas)</th><th>% cuota</th></tr></thead><tbody>';
   let tHn=0,tHv=0,tHc=0,tHqp=0;
-  ['A','B','C'].forEach(e=>{const rh=rollHead[e],cuotaH=30*nHead[e],pctH=pe(rh.n,cuotaH),pctP=pe(rh.val,rh.qp);tHn+=rh.n;tHv+=rh.val;tHc+=cuotaH;tHqp+=rh.qp;
+  _teamsShown.forEach(e=>{const rh=rollHead[e],cuotaH=30*nHead[e],pctH=pe(rh.n,cuotaH),pctP=pe(rh.val,rh.qp);tHn+=rh.n;tHv+=rh.val;tHc+=cuotaH;tHqp+=rh.qp;
     h+=`<tr><td>${HNAME[e]} (${e})</td><td>${rh.n}</td><td>S/ ${rh.val.toLocaleString('es-PE')}</td><td>S/ ${rh.qp.toLocaleString('es-PE')}</td><td style="color:${pcol(pctP)};font-weight:700">${pctP}%</td><td>${cuotaH}</td><td style="color:${pcol(pctH)};font-weight:700">${pctH}%</td></tr>`;});
   h+=`<tr class="tot"><td>TOTAL</td><td>${tHn}</td><td>S/ ${tHv.toLocaleString('es-PE')}</td><td>S/ ${tHqp.toLocaleString('es-PE')}</td><td>${pe(tHv,tHqp)}%</td><td>${tHc}</td><td>${pe(tHn,tHc)}%</td></tr>`;
   h+='</tbody></table></div>';
+  }
   h+='<div class="sec">Cuadro resumen — Hunters</div><div style="overflow-x:auto"><table><thead><tr><th>Hunter</th><th>Eq</th><th>Nivel</th><th>Total cuentas</th><th>Potencial (S/)</th><th>Cuota pot. (S/)</th><th>% pot</th><th>Cuota (30)</th><th>% cuota</th></tr></thead><tbody>';
   const hrows=Object.values(rollH).sort((a,b)=>a.eq.localeCompare(b.eq)||b.n-a.n);
   let tUn=0,tUv=0,tUqp=0;
