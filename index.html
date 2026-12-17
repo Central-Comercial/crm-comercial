@@ -5927,6 +5927,25 @@ async function saveLead(){
         }
       }
 
+      /* ── RAZÓN SOCIAL DUPLICATE CHECK (además del RUC) ── */
+      if(!editingId){
+        const nameVal=(document.getElementById('m-name').value||'').trim();
+        if(nameVal){
+          const _nrm=s=>(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+          const nv=_nrm(nameVal);
+          let exN=LEADS.find(l=>_nrm(l.name)===nv);
+          if(!exN){
+            const sbN=await sbGet('leads',`razon_social=ilike.${encodeURIComponent(nameVal)}&limit=1`);
+            if(sbN&&sbN.length) exN={name:sbN[0].razon_social||sbN[0].nombre,ruc:sbN[0].ruc,owner:(SB_USUARIOS.find(u=>u.id===sbN[0].hunter_id)||{}).nombre};
+          }
+          if(exN){
+            showToast(`⚠️ La razón "${nameVal}" ya está en el CRM — Hunter: ${exN.owner||'Sin asignar'} (RUC ${exN.ruc||'s/ruc'})`, 'warning');
+            if(saveBtn){ saveBtn.textContent='Guardar'; saveBtn.disabled=false; }
+            return;
+          }
+        }
+      }
+
       /* Blindaje: lead NUEVO creado por hunter SIEMPRE entra en 0% Exploración */
       const estadoFinal = (isHunter && !editingId) ? 'exploracion' : document.getElementById('m-status').value;
       payload = {
@@ -6226,8 +6245,8 @@ async function handleImport(input){
         inserted++;
       }
     } catch(e){
-      errors.push(`Fila ${i+1}: ${e.message}`);
-      skipped++;
+      if(/duplicate key|unique|already exists|23505/i.test(e.message||'')){ duplicates++; }
+      else { errors.push(`Fila ${i+1}: ${e.message}`); skipped++; }
     }
   }
 
@@ -6442,8 +6461,8 @@ async function handleImportWithLinea(file, linea){
       }
     }
     catch(e){
-      skipped++;
-      if(!importErrors.length) importErrors.push('Fila '+(i+1)+' ('+razon+'): '+e.message);
+      if(/duplicate key|unique|already exists|23505/i.test(e.message||'')){ /* RUC ya existe: no duplica */ }
+      else { skipped++; if(!importErrors.length) importErrors.push('Fila '+(i+1)+' ('+razon+'): '+e.message); }
     }
   }
 
