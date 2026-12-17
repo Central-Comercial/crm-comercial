@@ -1373,6 +1373,13 @@ function renderAnalisis(){
 #view-kpi .anl tr.hd td{background:#eef2fd;font-weight:800;color:#1e2761;text-align:left}
 #view-kpi .anl tr.tot td{background:#eef2fd;font-weight:800;color:#1e2761}
 #view-kpi .anl tr.tot td:first-child{text-align:left}
+#view-kpi .anl td.gap{font-weight:700;font-size:12px}
+#view-kpi .anl td.gneg{color:#c2410c;background:#fef1e8}
+#view-kpi .anl td.gok{color:#0f8a5f;background:#e8f6ef}
+#view-kpi .anl td.gsur{color:#6b7280;background:#f4f5f8}
+#view-kpi .anl tr.tot td.gneg{background:#fde7d6}
+#view-kpi .anl tr.tot td.gok{background:#d9f0e5}
+#view-kpi .anl tr.tot td.gsur{background:#eceef3}
 #view-kpi .anl tr.al td{background:#fff6f6}
 #view-kpi .anl .cr{background:#fde3e3;color:#d8534f;font-weight:700}
 #view-kpi .anl .ana{background:#fff;border:1px solid #e2e7f0;border-radius:14px;padding:16px}
@@ -1399,6 +1406,17 @@ function renderAnalisis(){
 #view-kpi .anl .vseg .vdl{display:inline-block;margin-top:3px;font-size:11px;font-weight:800;padding:1px 8px;border-radius:10px;background:rgba(255,255,255,.25)}
 #view-kpi .anl .vseg .vdl:empty{display:none}
 #view-kpi .anl .vdet{max-width:560px;margin:9px auto 0;background:#fff;border:1px solid #e2e7f0;border-radius:10px;padding:10px 14px;font-size:13px;color:#1c2538;text-align:center}
+#view-kpi .anl .funrow{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap;justify-content:center}
+#view-kpi .anl .funrow .vfun{margin:6px 0 0;flex:1 1 440px;min-width:300px}
+#view-kpi .anl .vside{flex:1 1 300px;min-width:260px;max-width:430px;background:#fff;border:1px solid #e2e7f0;border-radius:12px;padding:12px 14px;margin-top:6px;align-self:stretch}
+#view-kpi .anl .vside .vs-h{font-size:13px;font-weight:800;color:#1e2761;line-height:1.3;border-bottom:1px solid #eef1f7;padding-bottom:8px;margin-bottom:9px}
+#view-kpi .anl .vside .vs-h span{font-size:11px;font-weight:600;color:#8a93a6}
+#view-kpi .anl .vside .vs-list{display:flex;flex-direction:column;gap:7px;max-height:310px;overflow-y:auto}
+#view-kpi .anl .vside .vs-it{border:1px solid #eef1f7;border-radius:9px;padding:7px 9px;background:#fafbff}
+#view-kpi .anl .vside .vs-rs{font-size:12px;font-weight:700;color:#1c2538;line-height:1.25}
+#view-kpi .anl .vside .vs-m{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:3px;font-size:11px;color:#8a93a6}
+#view-kpi .anl .vside .vs-m b{color:#1d9e75;font-size:12px;white-space:nowrap}
+#view-kpi .anl .vside .vs-emp{font-size:12px;color:#8a93a6;text-align:center;padding:22px 10px;line-height:1.4}
 #view-kpi .anl .flt{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:2px 0 8px}
 #view-kpi .anl .flt .lbl{font-size:11px;font-weight:700;color:#64708a;text-transform:uppercase;letter-spacing:.6px;margin-right:2px}
 #view-kpi .anl .chip{display:inline-flex;align-items:center;gap:6px;background:#fff;border:1px solid #d8deeb;color:#1e2761;border-radius:20px;padding:6px 13px;font-size:12.5px;font-weight:600;cursor:pointer;transition:all .12s}
@@ -1427,6 +1445,8 @@ function renderAnalisis(){
   const FUN={}; STAGES.forEach(([k])=>FUN[k]={n:0,val:0});
   const SZ=[{lb:'[25K – 50K)',n:0,val:0},{lb:'[50K – 100K)',n:0,val:0},{lb:'[100K – 200K)',n:0,val:0},{lb:'≥ 200K',n:0,val:0}];
   const MX=[{},{},{},{}];
+  /* Detalle de cuentas por etapa (para el panel de "potencial alto" al costado) */
+  window._FUNDET={}; window._BLBL=SZ.map(s=>s.lb);
   const hagg={};
   (LEADS||[]).forEach(l=>{
     /* SOLO leads de CAPTURA (línea central: propio o central) */
@@ -1453,7 +1473,8 @@ function renderAnalisis(){
     const stage = esCerrado ? 'cerrado' : est;
     /* Embudo + matriz por tamaño */
     if(FUN[stage]){FUN[stage].n++; FUN[stage].val+=(+l.value||0);}
-    {const b=bucket(l.value); SZ[b].n++; SZ[b].val+=(+l.value||0); MX[b][stage]=(MX[b][stage]||0)+1;}
+    {const b=bucket(l.value); SZ[b].n++; SZ[b].val+=(+l.value||0); MX[b][stage]=(MX[b][stage]||0)+1;
+      (window._FUNDET[stage]=window._FUNDET[stage]||[]).push({rs:(l.razon_social||l.empresa||'(sin nombre)'),val:(+l.value||0),b:b,hu:u.nombre,eq:u.eq});}
     const k=u.nombre;
     if(!hagg[k])hagg[k]={h:u.nombre,eq:u.eq,leads:0,activa:0,cerr:0,caid:0,trab:0,sin:0,atr:0,com:0};
     const o=hagg[k]; o.leads++;
@@ -1473,7 +1494,23 @@ function renderAnalisis(){
   window.selFun=function(k){const d=window._FUN&&window._FUN[k];const el=document.getElementById('vfun-det');if(!d||!el)return;
     document.querySelectorAll('#vfun .vseg').forEach(s=>s.classList.toggle('sel',s.getAttribute('data-k')===k));
     const mv=d.delta==null?'':` · movimiento vs ayer: <b style="color:${d.delta>0?'#1d9e75':d.delta<0?'#d8534f':'#8a93a6'}">${d.delta>0?'▲ +'+d.delta:d.delta<0?'▼ '+d.delta:'= 0'}</b>`;
-    el.innerHTML=`<b>${d.lbl} · ${d.name}</b> — <b>${d.n}</b> cuentas (${d.pct}% del total) · cartera <b>S/ ${d.val.toLocaleString('es-PE')}</b>${mv}`;};
+    el.innerHTML=`<b>${d.lbl} · ${d.name}</b> — <b>${d.n}</b> cuentas (${d.pct}% del total) · cartera <b>S/ ${d.val.toLocaleString('es-PE')}</b>${mv}`;
+    /* Panel al costado: cuentas de la BASE MÁS ALTA que tenga datos en esta fase */
+    const side=document.getElementById('vfun-side');
+    if(side){
+      const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+      const list=(window._FUNDET&&window._FUNDET[k])||[];
+      let hb=-1; list.forEach(x=>{if(x.b>hb)hb=x.b;});
+      if(hb<0){ side.innerHTML=`<div class="vs-h">${d.lbl} · ${d.name}<br><span>sin cuentas en esta fase</span></div>`; }
+      else{
+        const top=list.filter(x=>x.b===hb).sort((a,b)=>b.val-a.val);
+        const tv=top.reduce((s,x)=>s+x.val,0);
+        let html=`<div class="vs-h">${d.lbl} · ${d.name} · potencial alto<br><span>${window._BLBL[hb]} · ${top.length} cuenta${top.length!==1?'s':''} · S/ ${tv.toLocaleString('es-PE')}</span></div><div class="vs-list">`;
+        top.forEach(x=>{html+=`<div class="vs-it"><div class="vs-rs">${esc(x.rs)}</div><div class="vs-m"><span>${esc(x.hu)} · ${x.eq}</span><b>S/ ${x.val.toLocaleString('es-PE')}</b></div></div>`;});
+        html+='</div>';
+        side.innerHTML=html;
+      }
+    }};
   const headHunters={A:[],B:[],C:[]};
   (SB_USUARIOS||[]).forEach(u=>{const e=(u.equipo||'').toString().trim().toUpperCase(); if(['A','B','C'].includes(e)&&u.rol==='hunter')headHunters[e].push({u:u.username,nombre:u.nombre});});
   Object.values(headHunters).forEach(a=>a.sort((x,y)=>(x.nombre||'').localeCompare(y.nombre||'')));
@@ -1517,24 +1554,54 @@ function renderAnalisis(){
   const _oLbl = window.anlOrigen==='central'?' · Lead Central':window.anlOrigen==='propio'?' · Lead Propio':'';
   const fctx = (window.anlHunter?(' · '+((umap[window.anlHunter]||{}).nombre||window.anlHunter)) : window.anlHead?(' · Equipo '+HNAME[window.anlHead]):'') + _oLbl;
   h+=`<div class="sec">Embudo de captura${fctx} <button class="rf" onclick="renderAnalisis()">↻ Actualizar</button> <span style="font-weight:500;color:#8a93a6;text-transform:none;letter-spacing:0">· lead central (propio + central), 10% en adelante · activas de cualquier mes + cerradas de ${mesAct}</span> <span id="cmp" style="font-weight:500;color:#8a93a6;text-transform:none;letter-spacing:0"></span></div>`;
-  h+='<div class="fun"><div class="vfun" id="vfun">';
+  h+='<div class="fun"><div class="funrow"><div class="vfun" id="vfun">';
   const TAPER=[100,86,72,56,40,24];
   STAGES.forEach(([k,lbl],i)=>{const f=FUN[k];
     const it=((100-TAPER[i])/2).toFixed(1), ib=((100-TAPER[i+1])/2).toFixed(1);
     const clip=`polygon(${it}% 0,${100-it}% 0,${100-ib}% 100%,${ib}% 100%)`;
     h+=`<div class="vseg" data-k="${k}" onclick="selFun('${k}')" onmouseover="selFun('${k}')" title="${lbl} · ${SNAME[k]}" style="background:${FCOL[k]};-webkit-clip-path:${clip};clip-path:${clip}"><div class="vcen"><div class="vlb">${i+1}. ${lbl} · ${SNAME[k]}</div><div class="vct">${f.n} <span>cuentas</span></div><div class="vdl" id="fd-${k}"></div></div></div>`;});
   h+='</div>';
+  h+='<aside class="vside" id="vfun-side"><div class="vs-emp">Haz clic en una fase del embudo para ver sus cuentas de mayor potencial (la base más alta con datos).</div></aside>';
+  h+='</div>';
   h+=`<div class="ftot"><span>Total cuentas: <b>${funTotN}</b></span><span>Cartera: <b>S/ ${funTotV.toLocaleString('es-PE')}</b></span></div>`;
   h+=`<div class="vdet" id="vfun-det">Pasa el cursor o toca una etapa para ver su detalle. El movimiento (▲/▼ a la derecha) compara con el día anterior.</div>`;
   h+='</div>';
   const COLLBL={prospecto:'Prospección 10%',oportunidad:'MDP 25%',negociacion:'Negociación 50%',precierre:'Pre cierre 75%',cerrado:'Cerrado 100%'};
-  h+='<div class="sec">Cuentas por base y etapa</div><div style="overflow-x:auto"><table><thead><tr><th>Tamaño</th>';
+  /* Funnel IDEAL por hunter (cuentas por tamaño) — para medir la brecha a la cuota */
+  const IDEAL_JR=[6,9,10,5], IDEAL_SR=[5,6,12,7]; /* [25-50K),[50-100K),[100-200K),≥200K · total 30 c/u */
+  /* Nivel (Senior/Junior) por hunter — se empareja por nombre normalizado */
+  const NIVEL_NAME={
+    'INGRID ZAPATA':'JR','ANDREA SOTO':'SR','MELISSA VASQUEZ':'SR','MELISSA LLACCHUAS':'SR','EVELYN CELIS':'JR','ANTONIO CHOY':'JR','LEONARDO TORRES':'JR','ANDRE ACUNA':'JR',
+    'FRANCO ROUILLON':'JR','ALICIA QUINONES':'SR','PATRICIA ASTORGA':'SR','ORLANDO PALOMINO':'JR','MARIA EUGENIA VARGAS':'JR','RENATO MARSANO':'JR',
+    'FABIO VALENTIN':'JR','MARIA FLORES':'JR','GIULIANA HERENA':'JR','OLIVER LOPEZ':'SR','MIRELLA MENDOZA':'JR'
+  };
+  const _normN=s=>(s||'').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim();
+  const nivelOf=nm=>NIVEL_NAME[_normN(nm)]||'JR';
+  /* Brecha según el hunter seleccionado, o la suma del equipo en vista */
+  const _selH = window.anlHunter || (_scope.mode==='hunter'?_scope.user:'');
+  let idealArr, gapLbl, idealTot;
+  if(_selH){
+    const niv=nivelOf((umap[_selH]||{}).nombre||_selH);
+    idealArr = niv==='SR'?IDEAL_SR:IDEAL_JR; idealTot=30;
+    gapLbl = 'Falta · '+(niv==='SR'?'Senior':'Junior');
+  } else {
+    let teams; if(_scope.mode==='head') teams=[_scope.eq]; else if(window.anlHead) teams=[window.anlHead]; else teams=['A','B','C'];
+    let nSR=0,nJR=0;
+    (SB_USUARIOS||[]).forEach(u=>{const e=(u.equipo||'').toString().trim().toUpperCase(); if(u.rol==='hunter'&&teams.includes(e)){ if(nivelOf(u.nombre)==='SR')nSR++; else nJR++; }});
+    idealArr=[0,1,2,3].map(b=>nSR*IDEAL_SR[b]+nJR*IDEAL_JR[b]); idealTot=(nSR+nJR)*30;
+    gapLbl='Falta · equipo ('+nSR+' Sr / '+nJR+' Jr)';
+  }
+  const gapCell=(ideal,cur)=>{const g=ideal-cur;
+    if(g>0)  return `<td class="gap gneg">faltan ${g}</td>`;
+    if(g===0)return `<td class="gap gok">✓ listo</td>`;
+    return `<td class="gap gsur">+${-g}</td>`;};
+  h+='<div class="sec">Cuentas por base y etapa <span style="font-weight:500;color:#8a93a6;text-transform:none;letter-spacing:0">· brecha al funnel ideal — Jr: 6/9/10/5 · Sr: 5/6/12/7 (30 c/u) · elige un hunter para ver su nivel</span></div><div style="overflow-x:auto"><table><thead><tr><th>Tamaño</th>';
   STAGES.forEach(([k])=>{h+=`<th>${COLLBL[k]}</th>`;});
-  h+='<th>Total</th></tr></thead><tbody>';
-  SZ.forEach((s,b)=>{h+=`<tr><td>${s.lb}</td>`; STAGES.forEach(([k])=>{h+=`<td>${MX[b][k]||0}</td>`;}); h+=`<td><b>${s.n}</b></td></tr>`;});
+  h+=`<th>Total</th><th>${gapLbl}</th></tr></thead><tbody>`;
+  SZ.forEach((s,b)=>{h+=`<tr><td>${s.lb}</td>`; STAGES.forEach(([k])=>{h+=`<td>${MX[b][k]||0}</td>`;}); h+=`<td><b>${s.n}</b></td>${gapCell(idealArr[b],s.n)}</tr>`;});
   h+='<tr class="tot"><td>TOTAL</td>';
   STAGES.forEach(([k])=>{h+=`<td>${FUN[k].n}</td>`;});
-  h+=`<td>${funTotN}</td></tr>`;
+  h+=`<td>${funTotN}</td>${gapCell(idealTot,funTotN)}</tr>`;
   h+='</tbody></table></div>';
   const topStage=STAGES.map(([k,lbl])=>({lbl,name:SNAME[k],n:FUN[k].n})).sort((a,b)=>b.n-a.n)[0]||{lbl:'—',name:'',n:0};
   const conv=funTotN?Math.round(FUN.cerrado.n/funTotN*100):0;
