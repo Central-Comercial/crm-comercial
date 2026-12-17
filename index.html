@@ -1646,6 +1646,7 @@ function renderAnalisis(){
   Object.values(rollH).forEach(o=>{if(rollHead[o.eq]){rollHead[o.eq].n+=o.n;rollHead[o.eq].val+=o.val;rollHead[o.eq].cerr+=o.cerr;}});
   const pcol=p=>p>=90?'#0f8a5f':p>=50?'#b26a00':'#c2410c';
   const pe=(n,c)=>c?Math.round(n/c*100):0;
+  const gVal=Object.values(rollH).reduce((s,o)=>s+o.val,0);
   h+='<div class="sec">Resumen por head y hunter</div><div class="ana">';
   ['A','B','C'].forEach(e=>{
     const rh=rollHead[e], cuotaH=30*nHead[e], pctH=pe(rh.n,cuotaH);
@@ -1660,18 +1661,18 @@ function renderAnalisis(){
     h+='</div>';
   });
   h+='</div>';
-  h+='<div class="sec">Cuadro resumen — Heads</div><div style="overflow-x:auto"><table><thead><tr><th>Head</th><th>Total cuentas</th><th>Potencial (S/)</th><th>Cuota</th><th>% cuota</th></tr></thead><tbody>';
+  h+='<div class="sec">Cuadro resumen — Heads</div><div style="overflow-x:auto"><table><thead><tr><th>Head</th><th>Total cuentas</th><th>Potencial (S/)</th><th>% Pot</th><th>Cuota</th><th>% cuota</th></tr></thead><tbody>';
   let tHn=0,tHv=0,tHc=0;
   ['A','B','C'].forEach(e=>{const rh=rollHead[e],cuotaH=30*nHead[e],pctH=pe(rh.n,cuotaH);tHn+=rh.n;tHv+=rh.val;tHc+=cuotaH;
-    h+=`<tr><td>${HNAME[e]} (${e})</td><td>${rh.n}</td><td>S/ ${rh.val.toLocaleString('es-PE')}</td><td>${cuotaH}</td><td style="color:${pcol(pctH)};font-weight:700">${pctH}%</td></tr>`;});
-  h+=`<tr class="tot"><td>TOTAL</td><td>${tHn}</td><td>S/ ${tHv.toLocaleString('es-PE')}</td><td>${tHc}</td><td>${pe(tHn,tHc)}%</td></tr>`;
+    h+=`<tr><td>${HNAME[e]} (${e})</td><td>${rh.n}</td><td>S/ ${rh.val.toLocaleString('es-PE')}</td><td>${pe(rh.val,gVal)}%</td><td>${cuotaH}</td><td style="color:${pcol(pctH)};font-weight:700">${pctH}%</td></tr>`;});
+  h+=`<tr class="tot"><td>TOTAL</td><td>${tHn}</td><td>S/ ${tHv.toLocaleString('es-PE')}</td><td>100%</td><td>${tHc}</td><td>${pe(tHn,tHc)}%</td></tr>`;
   h+='</tbody></table></div>';
-  h+='<div class="sec">Cuadro resumen — Hunters</div><div style="overflow-x:auto"><table><thead><tr><th>Hunter</th><th>Eq</th><th>Nivel</th><th>Total cuentas</th><th>Potencial (S/)</th><th>Cuota (30)</th><th>% cuota</th></tr></thead><tbody>';
+  h+='<div class="sec">Cuadro resumen — Hunters</div><div style="overflow-x:auto"><table><thead><tr><th>Hunter</th><th>Eq</th><th>Nivel</th><th>Total cuentas</th><th>Potencial (S/)</th><th>% Pot</th><th>Cuota (30)</th><th>% cuota</th></tr></thead><tbody>';
   const hrows=Object.values(rollH).sort((a,b)=>a.eq.localeCompare(b.eq)||b.n-a.n);
   let tUn=0,tUv=0;
   hrows.forEach(o=>{const pct=pe(o.n,30);tUn+=o.n;tUv+=o.val;
-    h+=`<tr><td>${o.nombre}</td><td>${o.eq}</td><td>${nivelOf(o.nombre)}</td><td>${o.n}</td><td>S/ ${o.val.toLocaleString('es-PE')}</td><td>30</td><td style="color:${pcol(pct)};font-weight:700">${pct}%</td></tr>`;});
-  h+=`<tr class="tot"><td>TOTAL</td><td></td><td></td><td>${tUn}</td><td>S/ ${tUv.toLocaleString('es-PE')}</td><td>${hrows.length*30}</td><td>${pe(tUn,hrows.length*30)}%</td></tr>`;
+    h+=`<tr><td>${o.nombre}</td><td>${o.eq}</td><td>${nivelOf(o.nombre)}</td><td>${o.n}</td><td>S/ ${o.val.toLocaleString('es-PE')}</td><td>${pe(o.val,gVal)}%</td><td>30</td><td style="color:${pcol(pct)};font-weight:700">${pct}%</td></tr>`;});
+  h+=`<tr class="tot"><td>TOTAL</td><td></td><td></td><td>${tUn}</td><td>S/ ${tUv.toLocaleString('es-PE')}</td><td>100%</td><td>${hrows.length*30}</td><td>${pe(tUn,hrows.length*30)}%</td></tr>`;
   h+='</tbody></table></div>';
   h+='<div class="sec">Historial del embudo — cómo se mueve día a día</div><div id="fun-hist" class="ana">Cargando historial…</div>';
   h+='</div>';
