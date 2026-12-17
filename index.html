@@ -1377,6 +1377,21 @@ function renderAnalisis(){
 #view-kpi .anl td.gneg{color:#c2410c;background:#fef1e8}
 #view-kpi .anl td.gok{color:#0f8a5f;background:#e8f6ef}
 #view-kpi .anl td.gsur{color:#6b7280;background:#f4f5f8}
+#view-kpi .anl tr.hrow:hover td{background:#f3f6ff}
+#view-kpi .anl tr.hrow.sel td{background:#e7ecfb;font-weight:700}
+#view-kpi .anl .hdiff{margin-top:12px}
+#view-kpi .anl .hdiff .hd-ttl{font-size:13px;font-weight:800;color:#1e2761;margin-bottom:8px}
+#view-kpi .anl .hdiff .hd-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#view-kpi .anl .hdiff .hd-col{background:#fff;border:1px solid #e2e7f0;border-radius:10px;padding:10px 12px}
+#view-kpi .anl .hdiff .hd-h{font-size:12px;font-weight:800;padding-bottom:7px;margin-bottom:8px;border-bottom:1px solid #eef1f7}
+#view-kpi .anl .hdiff .hd-h.ein{color:#0f8a5f}
+#view-kpi .anl .hdiff .hd-h.eout{color:#d8534f}
+#view-kpi .anl .hdiff .hd-it{border:1px solid #eef1f7;border-radius:8px;padding:6px 9px;margin-bottom:6px;background:#fafbff}
+#view-kpi .anl .hdiff .hd-rs{font-size:12px;font-weight:700;color:#1c2538;line-height:1.25}
+#view-kpi .anl .hdiff .hd-m{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:3px;font-size:11px;color:#8a93a6}
+#view-kpi .anl .hdiff .hd-m b{color:#1e2761;white-space:nowrap}
+#view-kpi .anl .hdiff .hd-emp,#view-kpi .anl .hdiff .hd-emp2{font-size:12px;color:#8a93a6;text-align:center;padding:14px 8px}
+@media(max-width:620px){#view-kpi .anl .hdiff .hd-grid{grid-template-columns:1fr}}
 #view-kpi .anl tr.tot td.gneg{background:#fde7d6}
 #view-kpi .anl tr.tot td.gok{background:#d9f0e5}
 #view-kpi .anl tr.tot td.gsur{background:#eceef3}
@@ -1474,7 +1489,7 @@ function renderAnalisis(){
     /* Embudo + matriz por tamaño */
     if(FUN[stage]){FUN[stage].n++; FUN[stage].val+=(+l.value||0);}
     {const b=bucket(l.value); SZ[b].n++; SZ[b].val+=(+l.value||0); MX[b][stage]=(MX[b][stage]||0)+1;
-      (window._FUNDET[stage]=window._FUNDET[stage]||[]).push({rs:(l.razon_social||l.empresa||'(sin nombre)'),val:(+l.value||0),b:b,hu:u.nombre,eq:u.eq});}
+      (window._FUNDET[stage]=window._FUNDET[stage]||[]).push({rs:(l.name||l.razon_social||'(sin nombre)'),val:(+l.value||0),b:b,hu:u.nombre,eq:u.eq});}
     const k=u.nombre;
     if(!hagg[k])hagg[k]={h:u.nombre,eq:u.eq,leads:0,activa:0,cerr:0,caid:0,trab:0,sin:0,atr:0,com:0};
     const o=hagg[k]; o.leads++;
@@ -1611,13 +1626,60 @@ function renderAnalisis(){
   h+=`<b>${FUN.cerrado.n}</b> cerradas (<b>${conv}%</b> de conversión) y <b>${actPipe}</b> activas en el pipeline. `;
   h+=`La etapa con más cuentas es <b>${topStage.lbl} · ${topStage.name}</b> (${topStage.n}).`;
   h+='</p></div>';
+  /* ── Resumen por head y hunter + cuadros (independiente de los chips: muestra a todos) ── */
+  const rollH={};
+  (LEADS||[]).forEach(l=>{
+    if((l.linea||'central')!=='central') return;
+    const e3=mapEstado(l.estado_raw||''); if(e3==='exploracion') return;
+    const u3=umap[l.hunter]; if(!u3||!['A','B','C'].includes(u3.eq)) return;
+    const cerr3=e3==='cerrado'||l.categoria==='cerrado';
+    if(l.categoria==='caido') return;
+    if(cerr3 && (l.close||'').toUpperCase().trim()!==mesAct) return;
+    const st3=cerr3?'cerrado':e3;
+    if(!rollH[l.hunter])rollH[l.hunter]={nombre:u3.nombre,eq:u3.eq,n:0,val:0,cerr:0,s:{prospecto:0,oportunidad:0,negociacion:0,precierre:0,cerrado:0}};
+    const o=rollH[l.hunter]; o.n++; o.val+=(+l.value||0); o.s[st3]++; if(cerr3)o.cerr++;
+  });
+  const roster=(SB_USUARIOS||[]).filter(u=>u.rol==='hunter'&&['A','B','C'].includes((u.equipo||'').toString().trim().toUpperCase()));
+  roster.forEach(u=>{const k=u.username, eq=(u.equipo||'').toString().trim().toUpperCase(); if(!rollH[k])rollH[k]={nombre:u.nombre,eq:eq,n:0,val:0,cerr:0,s:{prospecto:0,oportunidad:0,negociacion:0,precierre:0,cerrado:0}};});
+  const nHead={A:0,B:0,C:0}; roster.forEach(u=>{const e=(u.equipo||'').toString().trim().toUpperCase(); if(nHead[e]!=null)nHead[e]++;});
+  const rollHead={A:{n:0,val:0,cerr:0},B:{n:0,val:0,cerr:0},C:{n:0,val:0,cerr:0}};
+  Object.values(rollH).forEach(o=>{if(rollHead[o.eq]){rollHead[o.eq].n+=o.n;rollHead[o.eq].val+=o.val;rollHead[o.eq].cerr+=o.cerr;}});
+  const pcol=p=>p>=90?'#0f8a5f':p>=50?'#b26a00':'#c2410c';
+  const pe=(n,c)=>c?Math.round(n/c*100):0;
+  h+='<div class="sec">Resumen por head y hunter</div><div class="ana">';
+  ['A','B','C'].forEach(e=>{
+    const rh=rollHead[e], cuotaH=30*nHead[e], pctH=pe(rh.n,cuotaH);
+    const hus=Object.values(rollH).filter(o=>o.eq===e).sort((a,b)=>b.n-a.n);
+    h+=`<div style="margin:0 0 12px"><p style="margin:0 0 5px"><b style="color:#1e2761">${HNAME[e]} · Equipo ${e}</b> — ${rh.n} cuentas · S/ ${rh.val.toLocaleString('es-PE')} · cuota ${cuotaH} (${nHead[e]} hunters × 30) · <b style="color:${pcol(pctH)}">${pctH}%</b></p>`;
+    hus.forEach(o=>{
+      const niv=nivelOf(o.nombre), pct=pe(o.n,30);
+      let dom='—',dn=-1; STAGES.forEach(([st])=>{if(o.s[st]>dn){dn=o.s[st];dom=SNAME[st];}});
+      const estado=o.n>=30?'ya pasó las 30':('faltan '+(30-o.n));
+      h+=`<div style="font-size:12.5px;color:#39445a;margin:2px 0 2px 10px">• <b>${o.nombre}</b> <span style="color:#8a93a6">(${niv})</span> — ${o.n} cuentas · S/ ${o.val.toLocaleString('es-PE')} · <b style="color:${pcol(pct)}">${pct}%</b> de cuota · fuerte en ${dom} · ${estado}</div>`;
+    });
+    h+='</div>';
+  });
+  h+='</div>';
+  h+='<div class="sec">Cuadro resumen — Heads</div><div style="overflow-x:auto"><table><thead><tr><th>Head</th><th>Total cuentas</th><th>Potencial (S/)</th><th>Cuota</th><th>% cuota</th></tr></thead><tbody>';
+  let tHn=0,tHv=0,tHc=0;
+  ['A','B','C'].forEach(e=>{const rh=rollHead[e],cuotaH=30*nHead[e],pctH=pe(rh.n,cuotaH);tHn+=rh.n;tHv+=rh.val;tHc+=cuotaH;
+    h+=`<tr><td>${HNAME[e]} (${e})</td><td>${rh.n}</td><td>S/ ${rh.val.toLocaleString('es-PE')}</td><td>${cuotaH}</td><td style="color:${pcol(pctH)};font-weight:700">${pctH}%</td></tr>`;});
+  h+=`<tr class="tot"><td>TOTAL</td><td>${tHn}</td><td>S/ ${tHv.toLocaleString('es-PE')}</td><td>${tHc}</td><td>${pe(tHn,tHc)}%</td></tr>`;
+  h+='</tbody></table></div>';
+  h+='<div class="sec">Cuadro resumen — Hunters</div><div style="overflow-x:auto"><table><thead><tr><th>Hunter</th><th>Eq</th><th>Nivel</th><th>Total cuentas</th><th>Potencial (S/)</th><th>Cuota (30)</th><th>% cuota</th></tr></thead><tbody>';
+  const hrows=Object.values(rollH).sort((a,b)=>a.eq.localeCompare(b.eq)||b.n-a.n);
+  let tUn=0,tUv=0;
+  hrows.forEach(o=>{const pct=pe(o.n,30);tUn+=o.n;tUv+=o.val;
+    h+=`<tr><td>${o.nombre}</td><td>${o.eq}</td><td>${nivelOf(o.nombre)}</td><td>${o.n}</td><td>S/ ${o.val.toLocaleString('es-PE')}</td><td>30</td><td style="color:${pcol(pct)};font-weight:700">${pct}%</td></tr>`;});
+  h+=`<tr class="tot"><td>TOTAL</td><td></td><td></td><td>${tUn}</td><td>S/ ${tUv.toLocaleString('es-PE')}</td><td>${hrows.length*30}</td><td>${pe(tUn,hrows.length*30)}%</td></tr>`;
+  h+='</tbody></table></div>';
   h+='<div class="sec">Historial del embudo — cómo se mueve día a día</div><div id="fun-hist" class="ana">Cargando historial…</div>';
   h+='</div>';
   host.innerHTML=h;
   (async()=>{
     try{
       /* Foto COMPLETA por hunter y etapa (sin el filtro de chips: así el historial se puede filtrar después) */
-      const snapH={};
+      const snapH={}; const acctList=[];
       (LEADS||[]).forEach(l=>{
         if((l.linea||'central')!=='central') return;
         const e2=mapEstado(l.estado_raw||''); if(e2==='exploracion') return;
@@ -1628,6 +1690,8 @@ function renderAnalisis(){
         const st2=cerr2?'cerrado':e2, key=l.hunter;
         if(!snapH[key])snapH[key]={e:u2.eq,v:0,s:{prospecto:0,oportunidad:0,negociacion:0,precierre:0,cerrado:0}};
         snapH[key].s[st2]++; snapH[key].v+=(+l.value||0);
+        /* Lista de cuentas del embudo — para el detalle "entraron / salieron" al clic en un día */
+        acctList.push({r:(l.ruc||('#'+l.id)), n:(l.name||'(sin nombre)'), v:(+l.value||0), h:l.hunter, e:u2.eq, st:st2});
       });
       /* Agrega una foto según el filtro activo (head/hunter) */
       const aggPH=(ph)=>{const s={prospecto:0,oportunidad:0,negociacion:0,precierre:0,cerrado:0};let v=0;
@@ -1639,7 +1703,7 @@ function renderAnalisis(){
         return {s,v,leads:STAGES.reduce((a,[k])=>a+s[k],0),cerr:s.cerrado};
       };
       let gL=0,gC=0,gV=0; Object.values(snapH).forEach(d=>{const ds=d.s||{};gL+=ds.prospecto+ds.oportunidad+ds.negociacion+ds.precierre+ds.cerrado;gC+=ds.cerrado;gV+=(+d.v||0);});
-      const summary={perHunter:snapH,general:{leads:gL,cerr:gC},cartera:gV};
+      const summary={perHunter:snapH,general:{leads:gL,cerr:gC},cartera:gV,accts:acctList};
       const histLabel = window.anlHunter?('Hunter: '+((umap[window.anlHunter]||{}).nombre||window.anlHunter)) : window.anlHead?('Equipo '+HNAME[window.anlHead]) : 'General (todos los equipos)';
 
       /* Movimiento del embudo por etapa vs el día anterior (respeta el filtro) */
@@ -1667,9 +1731,10 @@ function renderAnalisis(){
           else{
             const nf=n=>Number(n||0).toLocaleString('es-PE');
             let th=`<div style="font-size:12px;color:#64708a;margin-bottom:8px">Mostrando: <b style="color:#1e2761">${histLabel}</b></div>`;
+            th+='<div style="font-size:11px;color:#8a93a6;margin-bottom:6px">Haz clic en un día para ver qué cuentas <b style="color:#1d9e75">entraron</b> y cuáles <b style="color:#d8534f">salieron</b> vs el día anterior.</div>';
             th+='<div style="overflow-x:auto"><table><thead><tr><th>Fecha</th><th>Cuentas</th><th>Variación</th><th>Cerradas</th><th>Cartera (S/)</th></tr></thead><tbody>';
             let prevN=null, firstN=null, firstC=null, lastN=0, lastC=0;
-            all.forEach(r=>{
+            all.forEach((r,idx)=>{
               const ph=r.data&&r.data.perHunter; let n,cer,car;
               if(ph){const a=aggPH(ph); n=a.leads; cer=a.cerr; car=a.v;}
               else if(!window.anlHead&&!window.anlHunter){const g=(r.data&&r.data.general)||{}; n=g.leads||0; cer=g.cerr||0; car=(r.data&&r.data.cartera)||0;}
@@ -1677,7 +1742,7 @@ function renderAnalisis(){
               if(n==null){ th+=`<tr><td>${r.fecha}</td><td colspan="4" style="color:#9aa5b4">sin detalle por hunter ese día</td></tr>`; return; }
               let v='—';
               if(prevN!=null){const d=n-prevN; v=d>0?`<span style="color:#1d9e75;font-weight:800">▲ +${d}</span>`:d<0?`<span style="color:#d8534f;font-weight:800">▼ ${d}</span>`:'<span style="color:#8a93a6">= 0</span>';}
-              th+=`<tr><td>${r.fecha}</td><td>${n}</td><td>${v}</td><td>${cer}</td><td>S/ ${nf(car)}</td></tr>`;
+              th+=`<tr class="hrow" data-idx="${idx}" onclick="histDiff(${idx})" style="cursor:pointer"><td>${r.fecha}</td><td>${n}</td><td>${v}</td><td>${cer}</td><td>S/ ${nf(car)}</td></tr>`;
               if(firstN==null){firstN=n;firstC=cer;} lastN=n; lastC=cer; prevN=n;
             });
             th+='</tbody></table></div>';
@@ -1686,7 +1751,31 @@ function renderAnalisis(){
               const tend=dTot>0?`creció <b style="color:#1d9e75">▲ +${dTot}</b>`:dTot<0?`bajó <b style="color:#d8534f">▼ ${dTot}</b>`:'se mantuvo igual';
               th+=`<p style="margin:10px 0 0">En <b>${all.length}</b> día(s), el embudo de <b>${histLabel}</b> pasó de <b>${firstN}</b> a <b>${lastN}</b> cuentas (${tend}). En ese periodo se cerraron <b>${cerGrow}</b> cuentas.</p>`;
             }
+            th+='<div id="hist-diff" class="hdiff"><div class="hd-emp">Selecciona un día del historial para ver el detalle de cuentas que entraron y salieron.</div></div>';
             hd.innerHTML=th;
+            /* ── Detalle entraron/salieron por día (diff vs día anterior, respeta el filtro) ── */
+            window._HIST=all;
+            window.histDiff=function(idx){
+              const panel=document.getElementById('hist-diff'); if(!panel)return;
+              document.querySelectorAll('#fun-hist tr.hrow').forEach(tr=>tr.classList.toggle('sel',+tr.getAttribute('data-idx')===idx));
+              const cur=all[idx], prev=idx>0?all[idx-1]:null;
+              const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+              const flt=a=>{ if(window.anlHunter && a.h!==window.anlHunter)return false; if(window.anlHead && a.e!==window.anlHead)return false; return true; };
+              const SL={prospecto:'10%',oportunidad:'25%',negociacion:'50%',precierre:'75%',cerrado:'100%'};
+              const ca=(cur.data&&cur.data.accts)?cur.data.accts.filter(flt):null;
+              if(!ca){ panel.innerHTML='<div class="hd-emp">Ese día ('+cur.fecha+') no guardó el detalle de cuentas — se empezó a guardar desde hoy. Mañana ya verás el movimiento.</div>'; return; }
+              if(!prev){ panel.innerHTML='<div class="hd-emp">'+cur.fecha+' es el primer día con detalle; no hay día anterior para comparar.</div>'; return; }
+              const pa=(prev.data&&prev.data.accts)?prev.data.accts.filter(flt):null;
+              if(!pa){ panel.innerHTML='<div class="hd-emp">El día anterior ('+prev.fecha+') no tiene detalle de cuentas, así que no se puede comparar todavía.</div>'; return; }
+              const curSet=new Set(ca.map(a=>a.r)), prevSet=new Set(pa.map(a=>a.r));
+              const entraron=ca.filter(a=>!prevSet.has(a.r)).sort((x,y)=>y.v-x.v);
+              const salieron=pa.filter(a=>!curSet.has(a.r)).sort((x,y)=>y.v-x.v);
+              const hu=u=>((umap[u]||{}).nombre||u);
+              const vE=entraron.reduce((s,a)=>s+a.v,0), vS=salieron.reduce((s,a)=>s+a.v,0);
+              const card=(a,io)=>`<div class="hd-it"><div class="hd-rs">${esc(a.n)}</div><div class="hd-m"><span>${esc(hu(a.h))} · ${a.e} · ${SL[a.st]||a.st}</span><b>S/ ${a.v.toLocaleString('es-PE')}</b></div></div>`;
+              const col=(titl,arr,tv,cls)=>`<div class="hd-col"><div class="hd-h ${cls}">${titl} · ${arr.length} · S/ ${tv.toLocaleString('es-PE')}</div>`+(arr.length?arr.map(card).join(''):'<div class="hd-emp2">— ninguna —</div>')+'</div>';
+              panel.innerHTML=`<div class="hd-ttl">Movimiento ${prev.fecha} → ${cur.fecha}</div><div class="hd-grid">`+col('▲ Entraron',entraron,vE,'ein')+col('▼ Salieron',salieron,vS,'eout')+'</div>';
+            };
           }
         } else {
           const hint=(hr.status===404||hr.status===400)?'Falta crear la tabla <b>funnel_snapshots</b> en Supabase (corre el SQL 77). ':'Revisa los permisos (RLS) de la tabla funnel_snapshots. ';
