@@ -1669,19 +1669,19 @@ function renderAnalisis(){
   });
   h+='</div>';
   if(_showHeadsCuadro){
-  h+='<div class="sec">Cuadro resumen — Heads</div><div style="overflow-x:auto"><table><thead><tr><th>Head</th><th>Total cuentas (hoy)</th><th>Ayer</th><th>Variación</th><th>Potencial (S/)</th><th>Cuota pot. (S/)</th><th>% pot</th><th>Cuota (ctas)</th><th>% cuota</th></tr></thead><tbody>';
+  h+='<div class="sec">Cuadro resumen — Heads</div><div style="overflow-x:auto"><table><thead><tr><th>Head</th><th>Total cuentas (hoy)</th><th>Ayer</th><th>Variación</th><th>Potencial (S/)</th><th>Pot. ayer</th><th>Var. potencial</th><th>Cuota pot. (S/)</th><th>% pot</th><th>Cuota (ctas)</th><th>% cuota</th></tr></thead><tbody>';
   let tHn=0,tHv=0,tHc=0,tHqp=0;
   _teamsShown.forEach(e=>{const rh=rollHead[e],cuotaH=30*nHead[e],pctH=pe(rh.n,cuotaH),pctP=pe(rh.val,rh.qp);tHn+=rh.n;tHv+=rh.val;tHc+=cuotaH;tHqp+=rh.qp;
-    h+=`<tr><td>${HNAME[e]} (${e})</td><td>${rh.n}</td><td id="ay-hd-${e}" style="color:#8a93a6">—</td><td id="vr-hd-${e}">—</td><td>S/ ${rh.val.toLocaleString('es-PE')}</td><td>S/ ${rh.qp.toLocaleString('es-PE')}</td><td style="color:${pcol(pctP)};font-weight:700">${pctP}%</td><td>${cuotaH}</td><td style="color:${pcol(pctH)};font-weight:700">${pctH}%</td></tr>`;});
-  h+=`<tr class="tot"><td>TOTAL</td><td>${tHn}</td><td id="ay-hd-TOT">—</td><td id="vr-hd-TOT">—</td><td>S/ ${tHv.toLocaleString('es-PE')}</td><td>S/ ${tHqp.toLocaleString('es-PE')}</td><td>${pe(tHv,tHqp)}%</td><td>${tHc}</td><td>${pe(tHn,tHc)}%</td></tr>`;
+    h+=`<tr><td>${HNAME[e]} (${e})</td><td>${rh.n}</td><td id="ay-hd-${e}" style="color:#8a93a6">—</td><td id="vr-hd-${e}">—</td><td>S/ ${rh.val.toLocaleString('es-PE')}</td><td id="ayp-hd-${e}" style="color:#8a93a6">—</td><td id="vrp-hd-${e}">—</td><td>S/ ${rh.qp.toLocaleString('es-PE')}</td><td style="color:${pcol(pctP)};font-weight:700">${pctP}%</td><td>${cuotaH}</td><td style="color:${pcol(pctH)};font-weight:700">${pctH}%</td></tr>`;});
+  h+=`<tr class="tot"><td>TOTAL</td><td>${tHn}</td><td id="ay-hd-TOT">—</td><td id="vr-hd-TOT">—</td><td>S/ ${tHv.toLocaleString('es-PE')}</td><td id="ayp-hd-TOT">—</td><td id="vrp-hd-TOT">—</td><td>S/ ${tHqp.toLocaleString('es-PE')}</td><td>${pe(tHv,tHqp)}%</td><td>${tHc}</td><td>${pe(tHn,tHc)}%</td></tr>`;
   h+='</tbody></table></div>';
   }
-  h+='<div class="sec">Cuadro resumen — Hunters</div><div style="overflow-x:auto"><table><thead><tr><th>Hunter</th><th>Eq</th><th>Nivel</th><th>Total cuentas (hoy)</th><th>Ayer</th><th>Variación</th><th>Potencial (S/)</th><th>Cuota pot. (S/)</th><th>% pot</th><th>Cuota (30)</th><th>% cuota</th></tr></thead><tbody>';
+  h+='<div class="sec">Cuadro resumen — Hunters</div><div style="overflow-x:auto"><table><thead><tr><th>Hunter</th><th>Eq</th><th>Nivel</th><th>Total cuentas (hoy)</th><th>Ayer</th><th>Variación</th><th>Potencial (S/)</th><th>Pot. ayer</th><th>Var. potencial</th><th>Cuota pot. (S/)</th><th>% pot</th><th>Cuota (30)</th><th>% cuota</th></tr></thead><tbody>';
   const hrows=Object.values(rollH).sort((a,b)=>a.eq.localeCompare(b.eq)||b.n-a.n);
   let tUn=0,tUv=0,tUqp=0;
   hrows.forEach(o=>{const pct=pe(o.n,30),qp=potQuota(o.nombre),pctP=pe(o.val,qp);tUn+=o.n;tUv+=o.val;tUqp+=qp;
-    h+=`<tr><td>${o.nombre}</td><td>${o.eq}</td><td>${nivelOf(o.nombre)}</td><td>${o.n}</td><td id="ay-h-${o.un}" style="color:#8a93a6">—</td><td id="vr-h-${o.un}">—</td><td>S/ ${o.val.toLocaleString('es-PE')}</td><td>S/ ${qp.toLocaleString('es-PE')}</td><td style="color:${pcol(pctP)};font-weight:700">${pctP}%</td><td>30</td><td style="color:${pcol(pct)};font-weight:700">${pct}%</td></tr>`;});
-  h+=`<tr class="tot"><td>TOTAL</td><td></td><td></td><td>${tUn}</td><td id="ay-h-TOT">—</td><td id="vr-h-TOT">—</td><td>S/ ${tUv.toLocaleString('es-PE')}</td><td>S/ ${tUqp.toLocaleString('es-PE')}</td><td>${pe(tUv,tUqp)}%</td><td>${hrows.length*30}</td><td>${pe(tUn,hrows.length*30)}%</td></tr>`;
+    h+=`<tr><td>${o.nombre}</td><td>${o.eq}</td><td>${nivelOf(o.nombre)}</td><td>${o.n}</td><td id="ay-h-${o.un}" style="color:#8a93a6">—</td><td id="vr-h-${o.un}">—</td><td>S/ ${o.val.toLocaleString('es-PE')}</td><td id="ayp-h-${o.un}" style="color:#8a93a6">—</td><td id="vrp-h-${o.un}">—</td><td>S/ ${qp.toLocaleString('es-PE')}</td><td style="color:${pcol(pctP)};font-weight:700">${pctP}%</td><td>30</td><td style="color:${pcol(pct)};font-weight:700">${pct}%</td></tr>`;});
+  h+=`<tr class="tot"><td>TOTAL</td><td></td><td></td><td>${tUn}</td><td id="ay-h-TOT">—</td><td id="vr-h-TOT">—</td><td>S/ ${tUv.toLocaleString('es-PE')}</td><td id="ayp-h-TOT">—</td><td id="vrp-h-TOT">—</td><td>S/ ${tUqp.toLocaleString('es-PE')}</td><td>${pe(tUv,tUqp)}%</td><td>${hrows.length*30}</td><td>${pe(tUn,hrows.length*30)}%</td></tr>`;
   h+='</tbody></table></div>';
   h+='<div class="sec">Historial del embudo — cómo se mueve día a día</div><div id="fun-hist" class="ana">Cargando historial…</div>';
   h+='</div>';
@@ -1727,25 +1727,35 @@ function renderAnalisis(){
           const c=document.getElementById('cmp'); if(c)c.textContent='· comparativo vs '+pd[0].fecha;
           /* ── Variación de cuentas por hunter y head en los cuadros (hoy vs ayer) ── */
           const sumS=o=>o&&o.s?(o.s.prospecto+o.s.oportunidad+o.s.negociacion+o.s.precierre+o.s.cerrado):0;
+          const potOf=o=>o?(+o.v||0):0;
           const prevPH=P.perHunter||{};
           const vfmt=d=>d>0?'<span style="color:#1d9e75;font-weight:700">▲ +'+d+'</span>':d<0?'<span style="color:#d8534f;font-weight:700">▼ '+d+'</span>':'<span style="color:#8a93a6">= 0</span>';
-          const headHoy={A:0,B:0,C:0},headAyer={A:0,B:0,C:0}; let totHoy=0,totAyer=0;
+          const vfmtS=d=>{const a='S/ '+Math.abs(d).toLocaleString('es-PE'); return d>0?'<span style="color:#1d9e75;font-weight:700">▲ +'+a+'</span>':d<0?'<span style="color:#d8534f;font-weight:700">▼ -'+a+'</span>':'<span style="color:#8a93a6">= 0</span>';};
+          const headHoy={A:0,B:0,C:0},headAyer={A:0,B:0,C:0},headHoyP={A:0,B:0,C:0},headAyerP={A:0,B:0,C:0}; let totHoy=0,totAyer=0,totHoyP=0,totAyerP=0;
           const allUn=new Set([...Object.keys(snapH),...Object.keys(prevPH)]);
           allUn.forEach(un=>{
-            const hoy=sumS(snapH[un]), ayer=sumS(prevPH[un]);
-            const eq=(snapH[un]||prevPH[un]||{}).e; if(headHoy[eq]!=null){headHoy[eq]+=hoy;headAyer[eq]+=ayer;}
-            totHoy+=hoy; totAyer+=ayer;
+            const hoy=sumS(snapH[un]), ayer=sumS(prevPH[un]), hoyP=potOf(snapH[un]), ayerP=potOf(prevPH[un]);
+            const eq=(snapH[un]||prevPH[un]||{}).e; if(headHoy[eq]!=null){headHoy[eq]+=hoy;headAyer[eq]+=ayer;headHoyP[eq]+=hoyP;headAyerP[eq]+=ayerP;}
+            totHoy+=hoy; totAyer+=ayer; totHoyP+=hoyP; totAyerP+=ayerP;
             const ae=document.getElementById('ay-h-'+un); if(ae)ae.textContent=ayer;
             const ve=document.getElementById('vr-h-'+un); if(ve)ve.innerHTML=vfmt(hoy-ayer);
+            const ape=document.getElementById('ayp-h-'+un); if(ape)ape.textContent='S/ '+ayerP.toLocaleString('es-PE');
+            const vpe=document.getElementById('vrp-h-'+un); if(vpe)vpe.innerHTML=vfmtS(hoyP-ayerP);
           });
           ['A','B','C'].forEach(eq=>{
             const ae=document.getElementById('ay-hd-'+eq); if(ae)ae.textContent=headAyer[eq];
             const ve=document.getElementById('vr-hd-'+eq); if(ve)ve.innerHTML=vfmt(headHoy[eq]-headAyer[eq]);
+            const ape=document.getElementById('ayp-hd-'+eq); if(ape)ape.textContent='S/ '+headAyerP[eq].toLocaleString('es-PE');
+            const vpe=document.getElementById('vrp-hd-'+eq); if(vpe)vpe.innerHTML=vfmtS(headHoyP[eq]-headAyerP[eq]);
           });
           const ht=document.getElementById('ay-h-TOT'); if(ht)ht.textContent=totAyer;
           const hv=document.getElementById('vr-h-TOT'); if(hv)hv.innerHTML=vfmt(totHoy-totAyer);
           const dt=document.getElementById('ay-hd-TOT'); if(dt)dt.textContent=totAyer;
           const dv=document.getElementById('vr-hd-TOT'); if(dv)dv.innerHTML=vfmt(totHoy-totAyer);
+          const htp=document.getElementById('ayp-h-TOT'); if(htp)htp.textContent='S/ '+totAyerP.toLocaleString('es-PE');
+          const hvp=document.getElementById('vrp-h-TOT'); if(hvp)hvp.innerHTML=vfmtS(totHoyP-totAyerP);
+          const dtp=document.getElementById('ayp-hd-TOT'); if(dtp)dtp.textContent='S/ '+totAyerP.toLocaleString('es-PE');
+          const dvp=document.getElementById('vrp-hd-TOT'); if(dvp)dvp.innerHTML=vfmtS(totHoyP-totAyerP);
         } else { const c=document.getElementById('cmp'); if(c)c.textContent='· primer día (el comparativo aparece mañana)'; }
       }
 
