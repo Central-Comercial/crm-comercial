@@ -1641,11 +1641,11 @@ function renderAnalisis(){
     if(l.categoria==='caido') return;
     if(cerr3 && (l.close||'').toUpperCase().trim()!==mesAct) return;
     const st3=cerr3?'cerrado':e3;
-    if(!rollH[l.hunter])rollH[l.hunter]={nombre:u3.nombre,eq:u3.eq,n:0,val:0,cerr:0,s:{prospecto:0,oportunidad:0,negociacion:0,precierre:0,cerrado:0}};
+    if(!rollH[l.hunter])rollH[l.hunter]={un:l.hunter,nombre:u3.nombre,eq:u3.eq,n:0,val:0,cerr:0,s:{prospecto:0,oportunidad:0,negociacion:0,precierre:0,cerrado:0}};
     const o=rollH[l.hunter]; o.n++; o.val+=(+l.value||0); o.s[st3]++; if(cerr3)o.cerr++;
   });
   const roster=(SB_USUARIOS||[]).filter(u=>u.rol==='hunter'&&['A','B','C'].includes((u.equipo||'').toString().trim().toUpperCase())&&_inScope((u.equipo||'').toString().trim().toUpperCase(),u.username));
-  roster.forEach(u=>{const k=u.username, eq=(u.equipo||'').toString().trim().toUpperCase(); if(!rollH[k])rollH[k]={nombre:u.nombre,eq:eq,n:0,val:0,cerr:0,s:{prospecto:0,oportunidad:0,negociacion:0,precierre:0,cerrado:0}};});
+  roster.forEach(u=>{const k=u.username, eq=(u.equipo||'').toString().trim().toUpperCase(); if(!rollH[k])rollH[k]={un:k,nombre:u.nombre,eq:eq,n:0,val:0,cerr:0,s:{prospecto:0,oportunidad:0,negociacion:0,precierre:0,cerrado:0}};});
   const nHead={A:0,B:0,C:0}; roster.forEach(u=>{const e=(u.equipo||'').toString().trim().toUpperCase(); if(nHead[e]!=null)nHead[e]++;});
   const QUOTA_POT={SR:3000000,JR:2500000}; const potQuota=nm=>QUOTA_POT[nivelOf(nm)]||QUOTA_POT.JR;
   const rollHead={A:{n:0,val:0,cerr:0,qp:0},B:{n:0,val:0,cerr:0,qp:0},C:{n:0,val:0,cerr:0,qp:0}};
@@ -1669,19 +1669,19 @@ function renderAnalisis(){
   });
   h+='</div>';
   if(_showHeadsCuadro){
-  h+='<div class="sec">Cuadro resumen — Heads</div><div style="overflow-x:auto"><table><thead><tr><th>Head</th><th>Total cuentas</th><th>Potencial (S/)</th><th>Cuota pot. (S/)</th><th>% pot</th><th>Cuota (ctas)</th><th>% cuota</th></tr></thead><tbody>';
+  h+='<div class="sec">Cuadro resumen — Heads</div><div style="overflow-x:auto"><table><thead><tr><th>Head</th><th>Total cuentas (hoy)</th><th>Ayer</th><th>Variación</th><th>Potencial (S/)</th><th>Cuota pot. (S/)</th><th>% pot</th><th>Cuota (ctas)</th><th>% cuota</th></tr></thead><tbody>';
   let tHn=0,tHv=0,tHc=0,tHqp=0;
   _teamsShown.forEach(e=>{const rh=rollHead[e],cuotaH=30*nHead[e],pctH=pe(rh.n,cuotaH),pctP=pe(rh.val,rh.qp);tHn+=rh.n;tHv+=rh.val;tHc+=cuotaH;tHqp+=rh.qp;
-    h+=`<tr><td>${HNAME[e]} (${e})</td><td>${rh.n}</td><td>S/ ${rh.val.toLocaleString('es-PE')}</td><td>S/ ${rh.qp.toLocaleString('es-PE')}</td><td style="color:${pcol(pctP)};font-weight:700">${pctP}%</td><td>${cuotaH}</td><td style="color:${pcol(pctH)};font-weight:700">${pctH}%</td></tr>`;});
-  h+=`<tr class="tot"><td>TOTAL</td><td>${tHn}</td><td>S/ ${tHv.toLocaleString('es-PE')}</td><td>S/ ${tHqp.toLocaleString('es-PE')}</td><td>${pe(tHv,tHqp)}%</td><td>${tHc}</td><td>${pe(tHn,tHc)}%</td></tr>`;
+    h+=`<tr><td>${HNAME[e]} (${e})</td><td>${rh.n}</td><td id="ay-hd-${e}" style="color:#8a93a6">—</td><td id="vr-hd-${e}">—</td><td>S/ ${rh.val.toLocaleString('es-PE')}</td><td>S/ ${rh.qp.toLocaleString('es-PE')}</td><td style="color:${pcol(pctP)};font-weight:700">${pctP}%</td><td>${cuotaH}</td><td style="color:${pcol(pctH)};font-weight:700">${pctH}%</td></tr>`;});
+  h+=`<tr class="tot"><td>TOTAL</td><td>${tHn}</td><td id="ay-hd-TOT">—</td><td id="vr-hd-TOT">—</td><td>S/ ${tHv.toLocaleString('es-PE')}</td><td>S/ ${tHqp.toLocaleString('es-PE')}</td><td>${pe(tHv,tHqp)}%</td><td>${tHc}</td><td>${pe(tHn,tHc)}%</td></tr>`;
   h+='</tbody></table></div>';
   }
-  h+='<div class="sec">Cuadro resumen — Hunters</div><div style="overflow-x:auto"><table><thead><tr><th>Hunter</th><th>Eq</th><th>Nivel</th><th>Total cuentas</th><th>Potencial (S/)</th><th>Cuota pot. (S/)</th><th>% pot</th><th>Cuota (30)</th><th>% cuota</th></tr></thead><tbody>';
+  h+='<div class="sec">Cuadro resumen — Hunters</div><div style="overflow-x:auto"><table><thead><tr><th>Hunter</th><th>Eq</th><th>Nivel</th><th>Total cuentas (hoy)</th><th>Ayer</th><th>Variación</th><th>Potencial (S/)</th><th>Cuota pot. (S/)</th><th>% pot</th><th>Cuota (30)</th><th>% cuota</th></tr></thead><tbody>';
   const hrows=Object.values(rollH).sort((a,b)=>a.eq.localeCompare(b.eq)||b.n-a.n);
   let tUn=0,tUv=0,tUqp=0;
   hrows.forEach(o=>{const pct=pe(o.n,30),qp=potQuota(o.nombre),pctP=pe(o.val,qp);tUn+=o.n;tUv+=o.val;tUqp+=qp;
-    h+=`<tr><td>${o.nombre}</td><td>${o.eq}</td><td>${nivelOf(o.nombre)}</td><td>${o.n}</td><td>S/ ${o.val.toLocaleString('es-PE')}</td><td>S/ ${qp.toLocaleString('es-PE')}</td><td style="color:${pcol(pctP)};font-weight:700">${pctP}%</td><td>30</td><td style="color:${pcol(pct)};font-weight:700">${pct}%</td></tr>`;});
-  h+=`<tr class="tot"><td>TOTAL</td><td></td><td></td><td>${tUn}</td><td>S/ ${tUv.toLocaleString('es-PE')}</td><td>S/ ${tUqp.toLocaleString('es-PE')}</td><td>${pe(tUv,tUqp)}%</td><td>${hrows.length*30}</td><td>${pe(tUn,hrows.length*30)}%</td></tr>`;
+    h+=`<tr><td>${o.nombre}</td><td>${o.eq}</td><td>${nivelOf(o.nombre)}</td><td>${o.n}</td><td id="ay-h-${o.un}" style="color:#8a93a6">—</td><td id="vr-h-${o.un}">—</td><td>S/ ${o.val.toLocaleString('es-PE')}</td><td>S/ ${qp.toLocaleString('es-PE')}</td><td style="color:${pcol(pctP)};font-weight:700">${pctP}%</td><td>30</td><td style="color:${pcol(pct)};font-weight:700">${pct}%</td></tr>`;});
+  h+=`<tr class="tot"><td>TOTAL</td><td></td><td></td><td>${tUn}</td><td id="ay-h-TOT">—</td><td id="vr-h-TOT">—</td><td>S/ ${tUv.toLocaleString('es-PE')}</td><td>S/ ${tUqp.toLocaleString('es-PE')}</td><td>${pe(tUv,tUqp)}%</td><td>${hrows.length*30}</td><td>${pe(tUn,hrows.length*30)}%</td></tr>`;
   h+='</tbody></table></div>';
   h+='<div class="sec">Historial del embudo — cómo se mueve día a día</div><div id="fun-hist" class="ana">Cargando historial…</div>';
   h+='</div>';
@@ -1725,6 +1725,27 @@ function renderAnalisis(){
             if(window._FUN[k])window._FUN[k].delta=dv;
             const be=document.getElementById('fd-'+k); if(be)be.textContent=dv>0?'▲ +'+dv:dv<0?'▼ '+dv:'= 0';});}
           const c=document.getElementById('cmp'); if(c)c.textContent='· comparativo vs '+pd[0].fecha;
+          /* ── Variación de cuentas por hunter y head en los cuadros (hoy vs ayer) ── */
+          const sumS=o=>o&&o.s?(o.s.prospecto+o.s.oportunidad+o.s.negociacion+o.s.precierre+o.s.cerrado):0;
+          const prevPH=P.perHunter||{};
+          const vfmt=d=>d>0?'<span style="color:#1d9e75;font-weight:700">▲ +'+d+'</span>':d<0?'<span style="color:#d8534f;font-weight:700">▼ '+d+'</span>':'<span style="color:#8a93a6">= 0</span>';
+          const headHoy={A:0,B:0,C:0},headAyer={A:0,B:0,C:0}; let totHoy=0,totAyer=0;
+          const allUn=new Set([...Object.keys(snapH),...Object.keys(prevPH)]);
+          allUn.forEach(un=>{
+            const hoy=sumS(snapH[un]), ayer=sumS(prevPH[un]);
+            const eq=(snapH[un]||prevPH[un]||{}).e; if(headHoy[eq]!=null){headHoy[eq]+=hoy;headAyer[eq]+=ayer;}
+            totHoy+=hoy; totAyer+=ayer;
+            const ae=document.getElementById('ay-h-'+un); if(ae)ae.textContent=ayer;
+            const ve=document.getElementById('vr-h-'+un); if(ve)ve.innerHTML=vfmt(hoy-ayer);
+          });
+          ['A','B','C'].forEach(eq=>{
+            const ae=document.getElementById('ay-hd-'+eq); if(ae)ae.textContent=headAyer[eq];
+            const ve=document.getElementById('vr-hd-'+eq); if(ve)ve.innerHTML=vfmt(headHoy[eq]-headAyer[eq]);
+          });
+          const ht=document.getElementById('ay-h-TOT'); if(ht)ht.textContent=totAyer;
+          const hv=document.getElementById('vr-h-TOT'); if(hv)hv.innerHTML=vfmt(totHoy-totAyer);
+          const dt=document.getElementById('ay-hd-TOT'); if(dt)dt.textContent=totAyer;
+          const dv=document.getElementById('vr-hd-TOT'); if(dv)dv.innerHTML=vfmt(totHoy-totAyer);
         } else { const c=document.getElementById('cmp'); if(c)c.textContent='· primer día (el comparativo aparece mañana)'; }
       }
 
